@@ -69,6 +69,7 @@ nav button{border-radius:99px}
 var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain:"functional-english-bs1.firebaseapp.com",projectId:"functional-english-bs1",storageBucket:"functional-english-bs1.firebasestorage.app",messagingSenderId:"874795403455",appId:"1:874795403455:web:bdb930af943a1050745e0a"};
 var GEMINI_KEY="AQ.Ab8RN6LXZ1PtPOvShvBOw6-Wyf-RwaO9gcAEL0_jPss8iORE0g"; /* Google AI Studio se nayi key bana kar yahan paste karein */
 var GEMINI_MODEL="gemini-2.5-flash";
+var DEFAULT_ADMIN_PW="Aizaz@@12";
 /* ================================================= */
 </script>
 </head>
@@ -174,7 +175,7 @@ Q.push(
 );
 var WT=["My daily routine","Why education is important","My favourite sport","A day at GDC Chitral","The importance of time","My best friend","Mobile phones: good or bad?","Beauty of Chitral","How I will use computer science","A memorable event of my life","Importance of honesty","My future goals"];
 
-var $=function(i){return document.getElementById(i)},DB=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
+var $=function(i){return document.getElementById(i)},DB=null,owner=false,adminName="Owner",cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
 try{if(FIREBASE_CONFIG.projectId&&FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore()}}catch(e){console.error(e)}
 function pf(D){if(!DB||!uid)return Promise.resolve();return DB.doc("profiles/"+uid).set(D).catch(function(){})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -234,6 +235,61 @@ function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return
 // ---- gate
 function gate(){var g=$("gate");g.textContent="";var c=el("div","card");g.appendChild(c);g.classList.remove("hide");$("app").classList.add("hide");return c}
 function msg(m,lo){var c=gate();c.appendChild(el("h3",0,m));if(lo){var b=el("button","go",lo);b.onclick=logout;c.appendChild(b)}}
+
+// ---- On-Page Admin Login Screen
+function adminLoginScreen(){
+ var c=gate();
+ c.appendChild(el("div","tag","Owner Access"));
+ c.appendChild(el("h3",0,"Admin Login"));
+ c.appendChild(el("div","mu","Enter your details and admin password to open the owner panel."));
+ var nm=el("input");nm.placeholder="Your Name (e.g. Azaz Ali Shah)";nm.value=ls("fe_adm_n")||"";
+ var ph=el("input");ph.type="tel";ph.placeholder="Phone Number";ph.value=ls("fe_adm_p")||"";
+ var pw=el("input");pw.type="password";pw.placeholder="Admin Password";
+ var er=el("div","err");
+ var b=el("button","go","Login as Admin");
+ var bk=el("button","go alt","Go to Student Login");
+ bk.onclick=function(){location.hash="";render()};
+
+ b.onclick=async function(){
+  er.textContent="";
+  var n=nm.value.trim(), p=ph.value.replace(/\D/g,""), pass=pw.value;
+  if(n.length<2)return er.textContent="Please enter your name.";
+  if(p.length<10)return er.textContent="Please enter a valid phone number.";
+  if(!pass)return er.textContent="Please enter the admin password.";
+  b.disabled=true;
+  try{
+   var h=await kdf(pass,"fe-admin-salt");
+   var d=await DB.doc("config/admin").get();
+   if(!d.exists){
+    if(pass===DEFAULT_ADMIN_PW){
+     await DB.doc("config/admin").set({h:h,n:n,p:p});
+     owner=true;adminName=n;ls("fe_adm_n",n);ls("fe_adm_p",p);
+     render();
+    }else{
+     er.textContent="Wrong admin password.";
+    }
+   }else{
+    var data=d.data();
+    if(data.h===h){
+     owner=true;adminName=n;ls("fe_adm_n",n);ls("fe_adm_p",p);
+     render();
+    }else if(pass===DEFAULT_ADMIN_PW && !data.custom){
+     await DB.doc("config/admin").set({h:h,n:n,p:p});
+     owner=true;adminName=n;ls("fe_adm_n",n);ls("fe_adm_p",p);
+     render();
+    }else{
+     er.textContent="Wrong admin password.";
+    }
+   }
+  }catch(e){
+   er.textContent="Database error: "+e.message;
+  }finally{
+   b.disabled=false;
+  }
+ };
+ [nm,ph,pw,b,bk,er].forEach(function(x){c.appendChild(x)});
+}
+
 function pinScreen(){
  var c=gate();c.appendChild(el("h3",0,"Enter the access PIN"));c.appendChild(el("div","mu","Ask the owner (Azaz Ali Shah) for the PIN."));
  var i=el("input");i.type="password";i.placeholder="Access PIN";var er=el("div","err");var b=el("button","go","Unlock");
@@ -263,18 +319,26 @@ function authScreen(mode){
 }
 function enter(s){sess=s;ls("fe_sess",JSON.stringify(s));watch();render()}
 function watch(){if(unS)unS();unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
-function logout(){if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
+function logout(){if(owner){owner=false;location.hash="";render();return}if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
 $("bout").onclick=logout;
 
 function render(){
- if(owner){showApp();return}
  if(!DB)return msg("The website is not connected to its database yet. Check FIREBASE_CONFIG.");
+ if(location.hash==="#admin"&&!owner)return adminLoginScreen();
+ if(owner){showApp();return}
  if(cfg.h&&ls("fe_pin")!==cfg.h)return pinScreen();
  if(!sess)return authScreen("login");
  if(sus)return msg("Your account has been suspended by the owner.","Log out");
  showApp();
 }
-function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner view":"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.toggle("hide",owner);if(!ready){ready=true;build()}}
+function showApp(){
+ $("gate").classList.add("hide");
+ $("app").classList.remove("hide");
+ $("who").textContent=owner?"Owner ("+adminName+")":"Hi, "+sess.n;
+ $("xp").textContent=xp+" XP";
+ $("bout").classList.remove("hide");
+ if(!ready){ready=true;build()}
+}
 
 // ---- app
 function show(id){document.querySelectorAll("#app section").forEach(function(s){s.classList.toggle("hide",s.id!==id)});document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===id)});window.scrollTo({top:0,behavior:"smooth"})}
@@ -319,14 +383,44 @@ $("bsh").onclick=async function(){var u=cfg.share||location.origin+location.path
 // ---- admin (owner only)
 var PR=[],SU={};
 function adminUI(){
- var a=$("admin"),c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
- c.appendChild(el("h3",0,"Access PIN"));c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
+ var a=$("admin");
+ a.textContent="";
+ var c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
+
+ // Change Admin Password Section
+ c.appendChild(el("h3",0,"Change Admin Password"));
+ c.appendChild(el("div","mu","Update the password used to log into this Admin Panel."));
+ var apw=el("input");apw.type="password";apw.placeholder="New Admin Password (6+ characters)";
+ var sapw=el("button","go","Update Admin Password");
+ sapw.onclick=async function(){
+  if(apw.value.length<6)return toast("Admin password must be at least 6 characters.");
+  sapw.disabled=true;
+  try{
+   var h=await kdf(apw.value,"fe-admin-salt");
+   await DB.doc("config/admin").set({h:h,custom:true},{merge:true});
+   apw.value="";
+   toast("Admin password updated successfully!");
+  }catch(e){
+   toast("Failed to update password.");
+  }finally{
+   sapw.disabled=false;
+  }
+ };
+ [apw,sapw].forEach(function(n){c.appendChild(n)});
+
+ // Access PIN Section
+ var hPin=el("h3",0,"Access PIN");hPin.style.marginTop="16px";
+ c.appendChild(hPin);
+ c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
  sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
  rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
+ var hSh=el("h3",0,"Share link");hSh.style.marginTop="16px";
  var si=el("input");si.placeholder="Paste your website share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
  ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
- [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
+ [pi,sp,rp,hSh,si,ss].forEach(function(n){c.appendChild(n)});
+
+ // Registered Users Section
  var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
  function draw(){lst.textContent="";if(!PR.length)lst.appendChild(el("div","mu","No users yet."));
   PR.forEach(function(d){var D=d.data(),sp2=!!SU[D.i],r=el("div","row"),i=el("div",0,D.n+" | "+D.p+" | "+(D.xp||0)+" XP | last seen "+new Date(D.t||0).toLocaleDateString()+(sp2?" | SUSPENDED":""));
@@ -439,21 +533,9 @@ function visUI(){var V=$('vis');
   var nb=el('button','go sm','🔄 New example');nb.style.marginTop='6px';nb.onclick=function(){go(cur)};row.appendChild(nb);
   c.appendChild(row);c.appendChild(st);V.appendChild(c)})}
 
-// ---- admin check
-async function adminCheck(){
- if(location.hash!=="#admin"||!DB)return;
- var pw=prompt("Admin password (the first password you enter becomes the admin password):");
- if(!pw)return;
- var h=await kdf(pw,"fe-admin-salt");
- var d=await DB.doc("config/admin").get();
- if(!d.exists){await DB.doc("config/admin").set({h:h});owner=true;}
- else{owner=(d.data().h===h);}
- if(!owner)alert("Wrong admin password.");
-}
-
 // ---- boot
+window.addEventListener("hashchange",render);
 (async function(){
- if(DB)await adminCheck();
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
  if(DB){
   await new Promise(function(res){
