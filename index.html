@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Functional English Master</title>
-<meta name="claude:search" content="Functional English (ENG-123) learning app in English. Step-by-step learning path where topics unlock in order, each with definition, examples, listening and a check, animated visual lessons, quick quiz, AI practice questions and a paragraph checker. Has an access PIN, phone and password login, and an owner panel. Made by a student of GDC Chitral.">
+<meta name="description" content="Functional English (ENG-123) learning app in English. Step-by-step learning path where topics unlock in order, each with definition, examples, listening and a check, animated visual lessons, quick quiz, AI practice questions and a paragraph checker. Has an access PIN, phone and password login, and an owner panel. Made by a student of GDC Chitral.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6577;--ac:#4f46e5;--ac2:#0ea5e9;--bd:#e3e6ef;--ok:#16a34a;--bad:#dc2626;--dep:#f59e0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -67,40 +67,9 @@ nav button{border-radius:99px}
 <script>
 /* ===== OWNER SETTINGS: paste your values here ===== */
 var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain:"functional-english-bs1.firebaseapp.com",projectId:"functional-english-bs1",storageBucket:"functional-english-bs1.firebasestorage.app",messagingSenderId:"874795403455",appId:"1:874795403455:web:bdb930af943a1050745e0a"};
-var GEMINI_KEY="AQ.Ab8RN6KtEcVYihia7X28aab8X8YaVJg8NX2e0hVMpfVXhrQX8Q"; /* optional free key from aistudio.google.com; leave empty to switch AI off */
+var GEMINI_KEY="PASTE_YOUR_NEW_GEMINI_KEY_HERE"; /* Google AI Studio se nayi key bana kar yahan paste karein */
+var GEMINI_MODEL="gemini-2.5-flash";
 /* ================================================= */
-(function(){
- var fs=null;
- try{if(FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);fs=firebase.firestore()}}catch(e){}
- var me=localStorage.getItem("fe_uid");
- if(!me){me="u"+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("fe_uid",me)}
- var admin=false;
- async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fe-admin-"+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
- async function adminCheck(){
-  if(location.hash!=="#admin"||!fs)return;
-  var pw=prompt("Admin password (the first password you enter becomes the admin password):");
-  if(!pw)return;
-  var h=await sha(pw),d=await fs.doc("config/admin").get();
-  if(!d.exists){await fs.doc("config/admin").set({h:h});admin=true}
-  else admin=(d.data().h===h);
-  if(!admin)alert("Wrong admin password.");
- }
- window.claude={use:async function(n){
-  if(n==="db")return fs;
-  if(n==="user"){await adminCheck();return{isOwner:async function(){return admin},id:async function(){return me}}}
-  if(n==="sample"){
-   if(!GEMINI_KEY)return null;
-   return async function(input,o){
-    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},body:JSON.stringify({contents:[{parts:[{text:input}]}]})});
-    if(!r.ok)throw{code:"error",message:"AI error "+r.status};
-    var j=await r.json(),t=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||""}).join("");
-    if(o&&o.onText)o.onText({text:t});
-    return{text:t};
-   };
-  }
-  return null;
- }};
-})();
 </script>
 </head>
 <body>
@@ -205,7 +174,8 @@ Q.push(
 );
 var WT=["My daily routine","Why education is important","My favourite sport","A day at GDC Chitral","The importance of time","My best friend","Mobile phones: good or bad?","Beauty of Chitral","How I will use computer science","A memorable event of my life","Importance of honesty","My future goals"];
 
-var $=function(i){return document.getElementById(i)},S=null,DB=null,U=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
+var $=function(i){return document.getElementById(i)},DB=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
+try{if(FIREBASE_CONFIG.projectId&&FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore()}}catch(e){console.error(e)}
 function pf(D){if(!DB||!uid)return Promise.resolve();return DB.doc("profiles/"+uid).set(D).catch(function(){})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add("hide")},2600)}
@@ -216,19 +186,48 @@ async function pidOf(p){return hx(await crypto.subtle.digest("SHA-256",new TextE
 async function kdf(s,salt){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(s),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},k,256))}
 function sys(){return "You are a kind Functional English (ENG-123) teacher for first-semester BS students in Pakistan. Reply in simple "+LANG+(LANG==="English"?"":", with English examples")+". Use plain text only, no markdown and no asterisks. Be clear and use short steps. "}
 
+uid=ls("fe_uid");
+if(!uid){uid="u"+Math.random().toString(36).slice(2)+Date.now().toString(36);ls("fe_uid",uid)}
+
 // ---- words clickable
 function mk(e){var t=e.textContent;e.textContent="";t.split(/([A-Za-z\u2019'-]+)/).forEach(function(s,i){if(i%2){e.appendChild(el("span","w",s))}else if(s)e.appendChild(document.createTextNode(s))})}
 document.addEventListener("click",function(e){var w=e.target;if(!w.classList||!w.classList.contains("w"))return;$("wpw").textContent=w.textContent;$("wp").classList.remove("hide");run("Word: "+w.textContent+"\nSentence it appeared in: "+w.parentElement.textContent.slice(0,200)+"\nGive: 1) the Urdu meaning (in Urdu script and in Roman Urdu), 2) the part of speech, 3) three different easy English example sentences, each followed by its Roman Urdu meaning.",$("wpo"),{},0,true)});
 $("wpx").onclick=function(){$("wp").classList.add("hide")};
 
-// ---- AI
+// ---- AI (Direct Gemini REST API)
+async function askGemini(prompt){
+ var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
+  body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+ });
+ if(!r.ok){
+  var errTxt="";
+  try{var ej=await r.json();errTxt=(ej.error&&ej.error.message)||""}catch(e){}
+  throw new Error("AI Error ("+r.status+"): "+(errTxt||"Request failed"));
+ }
+ var j=await r.json();
+ return ((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||""}).join("");
+}
+
 async function run(p,out,btn,gain,urdu){
  out.classList.remove("hide");
- if(!S){out.textContent="The AI helper is switched off on this website. Lessons, visuals and quizzes still work.";return}
+ if(!GEMINI_KEY||GEMINI_KEY==="PASTE_YOUR_NEW_GEMINI_KEY_HERE"){
+  out.textContent="AI helper is switched off. Paste a valid Gemini API key in index.html.";
+  return;
+ }
  btn.disabled=true;out.textContent="Thinking...";
- try{var r=await S((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p,{cache:false,onText:function(x){out.textContent=x.text}});out.textContent=r.text;mk(out);if(gain)addXp(gain);return r.text}
- catch(e){out.textContent=e&&e.code==="not_granted"?"Please try again.":"Something went wrong. Please try again in a moment."}
- finally{btn.disabled=false}
+ try{
+  var txt=await askGemini((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p);
+  out.textContent=txt||"No response received.";
+  mk(out);
+  if(gain)addXp(gain);
+  return txt;
+ }catch(e){
+  out.textContent=e.message||"Something went wrong. Please try again.";
+ }finally{
+  btn.disabled=false;
+ }
 }
 function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return;DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp})}
 
@@ -257,7 +256,7 @@ function authScreen(mode){
     var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];enter({pid:pid,h:h,n:n,p:p})}
    else{if(!d.exists)return er.textContent="No account found. Please sign up first.";var D=d.data(),h2=await kdf(pw.value,D.s);
     if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
-  }catch(e){er.textContent="Could not reach the server. Check your internet connection and try again."}
+  }catch(e){er.textContent="Could not reach the server. Check Firestore rules and internet connection."}
   finally{b.disabled=false}
  };
  (reg?[nm,ph,pw,b,sw,er]:[ph,pw,b,sw,er]).forEach(function(n){c.appendChild(n)});
@@ -269,7 +268,7 @@ $("bout").onclick=logout;
 
 function render(){
  if(owner){showApp();return}
- if(!DB)return msg("The website is not connected to its database yet. The owner must add the Firebase settings.");
+ if(!DB)return msg("The website is not connected to its database yet. Check FIREBASE_CONFIG.");
  if(cfg.h&&ls("fe_pin")!==cfg.h)return pinScreen();
  if(!sess)return authScreen("login");
  if(sus)return msg("Your account has been suspended by the owner.","Log out");
@@ -313,7 +312,7 @@ function qShow(){var b=$("qbox");b.textContent="";
 // header buttons
 $("blg").onclick=function(){LANG=LANG==="English"?"Roman Urdu":"English";$("blg").textContent="Explain: "+LANG};
 $("bth").onclick=function(){var r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
-$("bsh").onclick=async function(){var u=cfg.share;if(!u)return toast(owner?"Set the share link in the Admin tab first.":"The owner has not set a share link yet.");
+$("bsh").onclick=async function(){var u=cfg.share||location.origin+location.pathname;
  var t="Learn Functional English (ENG-123) with this free site by Azaz Ali Shah, GDC Chitral: "+u+(cfg.h?"\nAsk Azaz for the access PIN.":"");
  try{if(navigator.share)await navigator.share({title:"Functional English Master",text:t});else{await navigator.clipboard.writeText(t);toast("Link copied. Paste it in WhatsApp.")}}catch(e){toast("Could not share. Copy the link manually: "+u)}};
 
@@ -325,7 +324,7 @@ function adminUI(){
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
  sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
  rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
- var si=el("input");si.placeholder="Paste your artifact share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
+ var si=el("input");si.placeholder="Paste your website share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
  ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
  [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
  var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
@@ -439,47 +438,40 @@ function visUI(){var V=$('vis');
   Object.keys(g.o).forEach(function(k,i){var b=el('button','go alt sm',k);b.style.margin='6px 6px 0 0';b.onclick=function(){go(k)};row.appendChild(b);if(!i)go(k)});
   var nb=el('button','go sm','🔄 New example');nb.style.marginTop='6px';nb.onclick=function(){go(cur)};row.appendChild(nb);
   c.appendChild(row);c.appendChild(st);V.appendChild(c)})}
-function visUI_old(){var V=$('vis');
- var G=[
- {h:'Sentence structure',s:'Blue = independent clause, yellow = dependent clause, grey = joiner.',o:{
- 'Simple':[['I study for the quiz.','i','1 independent']],
- 'Compound':[['I studied hard','i','Independent 1'],[', so','k','FANBOYS'],['I passed.','i','Independent 2']],
- 'Complex':[['Because the quiz is tomorrow,','d','Dependent'],['I am studying.','i','Independent']],
- 'Compound-complex':[['Because it rained,','d','Dependent'],['I stayed home,','i','Independent 1'],['and','k','FANBOYS'],['she cooked.','i','Independent 2']]}},
- {h:'Sentence purpose',s:'Watch how each type is built and punctuated.',o:{
- 'Declarative':[['You have passed the exam','i','Statement'],['.','k','Full stop']],
- 'Interrogative':[['Have you passed the exam','i','Auxiliary first'],['?','k','Question mark']],
- 'Imperative':[['Please','k','Polite word'],['celebrate your success','i','Base verb, you understood'],['.','k','Full stop']],
- 'Optative':[['May you','i','May + subject'],['achieve greater success','d','Base verb'],['!','k','Wish']],
- 'Exclamatory':[['What','k','What / How'],['a wonderful','d','Adjective'],['day','i','Noun'],['!','k','Strong feeling']]}},
- {h:'Seven sentence patterns',s:'S subject, V verb, O object, C complement, A adverbial.',o:{
- 'S+V':[['Birds','c0','S'],['fly','c1','V']],
- 'S+V+O':[['Ali','c0','S'],['reads','c1','V'],['books','c2','O']],
- 'S+V+C':[['Ayesha','c0','S'],['is','c1','V'],['a doctor','c3','C']],
- 'S+V+IO+DO':[['She','c0','S'],['gave','c1','V'],['me','c2','IO'],['a gift','c4','DO']],
- 'S+V+O+C':[['They','c0','S'],['elected','c1','V'],['Ali','c2','O'],['captain','c3','C']],
- 'S+V+A':[['He','c0','S'],['lives','c1','V'],['in Karachi','c4','A']],
- 'S+V+O+A':[['She','c0','S'],['put','c1','V'],['the keys','c2','O'],['on the table','c4','A']]}},
- {h:'Choose the right thanks',s:'Same feeling, different level of formality.',o:{
- 'Close friend':[['Thanks a million for helping me!','c1','Informal']],
- 'Classmate':[['Thanks for sharing your notes with me.','c2','Semi-formal']],
- 'Teacher':[['I sincerely appreciate your guidance.','c0','Formal']],
- 'Principal':[['Please accept my sincere gratitude for your support.','c3','Very formal']]}},
- {h:'Formal letter layout',s:'Each block appears in the order you must write it.',b:1,o:{
- 'Thank-you letter':[['Sender address','c0','1'],['Date','c1','2'],['Recipient name and address','c2','3'],['Subject: Letter of Thanks','c3','4'],['Dear Sir,','c4','5'],['Opening: reason for writing','c0','6'],['Body: what help and why it mattered','c1','7'],['Closing: thank again','c2','8'],['Yours sincerely,','c3','9'],['Signature and full name','c4','10']]}}
- ];
- G.forEach(function(g){var c=el('div','card');c.appendChild(el('div','tag','Animated lesson'));c.appendChild(el('h3',0,g.h));c.appendChild(el('div','mu',g.s));var row=el('div'),st=el('div','stage');
-  Object.keys(g.o).forEach(function(k,i){var b=el('button','go alt sm',k);b.style.margin='6px 6px 0 0';b.onclick=function(){play(st,g.o[k],g.b)};row.appendChild(b);if(!i)play(st,g.o[k],g.b)});
-  c.appendChild(row);c.appendChild(st);V.appendChild(c)})}
+
+// ---- admin check
+async function adminCheck(){
+ if(location.hash!=="#admin"||!DB)return;
+ var pw=prompt("Admin password (the first password you enter becomes the admin password):");
+ if(!pw)return;
+ var h=await kdf(pw,"fe-admin-salt");
+ var d=await DB.doc("config/admin").get();
+ if(!d.exists){await DB.doc("config/admin").set({h:h});owner=true;}
+ else{owner=(d.data().h===h);}
+ if(!owner)alert("Wrong admin password.");
+}
 
 // ---- boot
 (async function(){
- try{DB=await claude.use("db")}catch(e){}
- try{U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}catch(e){}
- try{S=await claude.use("sample")}catch(e){}
+ if(DB)await adminCheck();
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
- if(DB){await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)})}
- if(!owner&&DB&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}}
+ if(DB){
+  await new Promise(function(res){
+   var f=false;
+   DB.doc("config/main").onSnapshot(function(s){
+    cfg=s.exists?s.data():{};
+    if(!f){f=true;res()}else if(ready||!owner)render();
+   },function(){if(!f){f=true;res()}});
+   setTimeout(function(){if(!f){f=true;res()}},8000);
+  });
+ }
+ if(!owner&&DB&&sess){
+  try{
+   var d=await DB.doc("logins/"+sess.pid).get();
+   if(!d.exists||d.data().h!==sess.h)sess=null;
+   else{xp=d.data().xp||0;done=d.data().done||[];watch()}
+  }catch(e){}
+ }
  render();
 })();
 </script>
