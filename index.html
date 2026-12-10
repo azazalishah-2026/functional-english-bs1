@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Functional English Master</title>
-<meta name="description" content="Functional English (ENG-123) learning app in English. Step-by-step learning path where topics unlock in order, each with definition, examples, listening and a check, animated visual lessons, quick quiz, AI practice questions and a paragraph checker. Has an access PIN, phone and password login, and an owner panel. Made by a student of GDC Chitral.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6577;--ac:#4f46e5;--ac2:#0ea5e9;--bd:#e3e6ef;--ok:#16a34a;--bad:#dc2626;--dep:#f59e0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -47,31 +46,7 @@ footer{text-align:center;color:var(--mu);font-size:.8rem;padding:16px 0}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 @keyframes show{to{opacity:1}}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-body{background:radial-gradient(circle at 10% 0%,rgba(79,70,229,.16),transparent 42%),radial-gradient(circle at 90% 8%,rgba(14,165,233,.16),transparent 42%),var(--bg);background-attachment:fixed}
-header{position:relative;overflow:hidden;box-shadow:0 14px 34px rgba(79,70,229,.32)}header h1{font-size:1.95rem;letter-spacing:-.5px}
-header::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-100%);animation:shine 4.5s infinite;pointer-events:none}
-@keyframes shine{to{transform:translateX(100%)}}
-.card{box-shadow:0 4px 16px rgba(0,0,0,.07);transition:transform .25s,box-shadow .25s}.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(79,70,229,.18)}
-nav button{border-radius:99px}
-.stage{min-height:80px;margin-top:10px}
-.vz{display:inline-block;margin:6px 4px;padding:8px 12px;border-radius:12px;opacity:0;animation:vzin .6s forwards;text-align:center;font-weight:600;color:#1b1f2a}
-.vz small{display:block;font-size:.68rem;font-weight:700;opacity:.7;text-transform:uppercase}
-.vz.blk{display:block;margin:8px 0;text-align:left}
-.vz.i{background:#bae6fd}.vz.d{background:#fcd34d}.vz.k{background:#e5e7eb}.vz.c0{background:#c7d2fe}.vz.c1{background:#fbcfe8}.vz.c2{background:#bbf7d0}.vz.c3{background:#fde68a}.vz.c4{background:#fecaca}
-@keyframes vzin{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
-.pbar{height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin:8px 0}.pfill{height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .8s}
-.path{cursor:pointer;padding:12px 14px}.path.lock{opacity:.55}
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-/* ===== OWNER SETTINGS: paste your values here ===== */
-var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain:"functional-english-bs1.firebaseapp.com",projectId:"functional-english-bs1",storageBucket:"functional-english-bs1.firebasestorage.app",messagingSenderId:"874795403455",appId:"1:874795403455:web:bdb930af943a1050745e0a"};
-var GEMINI_KEY="AQ.Ab8RN6I0JM0me4HtdDgIxFVTXPXdVBE-0qaPdT-CX8BzaESVxA"; /* Google AI Studio se nayi key bana kar yahan paste karein */
-var GEMINI_MODEL="gemini-3.5-flash-lite";
-var DEFAULT_ADMIN_PW="azaz@@12";
-/* ================================================= */
-</script>
 </head>
 <body>
 <div class="wrap">
@@ -87,7 +62,7 @@ var DEFAULT_ADMIN_PW="azaz@@12";
 
 <div id="app" class="hide">
 <div id="bar"><b id="who"></b><span id="xp" class="tag">0 XP</span>
-<button class="go alt sm" id="bsh">Share</button><button class="go alt sm" id="blg">Explain: English</button><button class="go alt sm" id="bth">Theme</button><button class="go alt sm hide" id="bout">Log out</button></div>
+<button class="go alt sm" id="bai">AI Keys</button><button class="go alt sm" id="bsh">Share</button><button class="go alt sm" id="blg">Explain: English</button><button class="go alt sm" id="bth">Theme</button><button class="go alt sm hide" id="bout">Log out</button></div>
 <nav id="nav"></nav>
 <section id="learn"></section>
 <section id="quiz" class="hide"><div class="card"><div class="tag">Quick quiz</div><div id="qbox"></div></div></section>
@@ -105,7 +80,6 @@ var DEFAULT_ADMIN_PW="azaz@@12";
 <div class="tag">Ask any doubt</div><textarea id="atxt" placeholder="Type anything you do not understand, for example: how do I spot a dependent clause?"></textarea>
 <button class="go" id="achk">Explain it</button><div id="aout" class="out hide"></div></div></section>
 <section id="admin" class="hide"></section>
-<section id="vis" class="hide"></section>
 </div>
 
 <div id="wp" class="hide"><div id="wph"><b id="wpw"></b><button id="wpx" class="go alt">Close</button></div><div id="wpo" class="out"></div></div>
@@ -145,38 +119,13 @@ var Q=[
 {q:"Which word starts a dependent clause?",o:["and","but","although","so"],a:2,x:"Although is a subordinating word. The others are FANBOYS."},
 {q:"May Allah bless you. is which kind of sentence?",o:["Imperative","Optative","Interrogative","Exclamatory"],a:1,x:"An optative sentence expresses a wish or a prayer."}
 ];
-T.push(
-{u:'Unit 1',t:'Greetings: Types, Time of Day, Occasions',d:'Formal: Good morning, Sir; It is a pleasure to meet you. Semi-formal: Hello, how are you? Informal: Hi! What’s up? Good morning, afternoon, evening are greetings. Good night is only for leaving or going to bed. Occasions: Happy birthday, Eid Mubarak, Welcome back, Congratulations on your wedding.',e:['Formal: Good afternoon, Professor.','Informal: Hey! Long time no see!','Mistake: Good night (meeting at 8 pm). Correct: Good evening.','How do you do? is answered with: How do you do?']},
-{u:'Unit 1',t:'Responding to a Positive Event',d:'Show happiness and interest. Say Congratulations on + noun (not for). Reply with Thank you, I appreciate it.',e:['Congratulations on your success! You deserve it.','Well done! Your hard work has paid off.','Reply: Thank you very much. That means a lot to me.','Wrong: Congratulations for your success. Right: Congratulations on your success.']},
-{u:'Unit 1',t:'Gratitude: Expressions and Responses',d:'Formal: I sincerely appreciate your guidance. Informal: Thanks a lot! Semi-formal: Thanks very much for your help. Responses: You’re welcome (standard), It’s my pleasure (polite), No problem (casual), Anytime (informal). Before choosing ask WHO, WHAT, WHERE or HOW.',e:['Teacher: I am grateful for your valuable guidance.','Friend: Thanks a million for helping me!','Reply: It was my pleasure.']},
-{u:'Unit 1',t:'Gratitude: Grammar Patterns and Mistakes',d:'Thank you for + noun or verb-ing. Be grateful/thankful TO a person FOR a thing. Appreciate takes a direct object with no for. Thanks to = because of.',e:['Wrong: Thank you for help me. Right: Thank you for helping me.','Wrong: I am grateful for you. Right: I am grateful to you.','Wrong: I appreciate for your help. Right: I appreciate your help.','Wrong: Thanks you very much. Right: Thank you very much.']},
-{u:'Unit 1',t:'Formal Thank-you Letter: Structure',d:'Order: sender address, date, recipient, subject, salutation (Dear Sir,), opening (reason), body (what help and why it mattered), closing (thank again), complimentary close (Yours sincerely,), signature. Formal letter to teacher: Yours sincerely. Letter to parent: With love. Friend: Best wishes. Avoid slang and one-word Thanks.',e:['Opening: I am writing to express my sincere gratitude for your guidance.','Body: Your clear explanations helped me become more confident.','Closing: Thank you once again for your kindness and support.']},
-{u:'Unit 1',t:'Introductory Notes and Introductions',d:'Self-introduction order: greeting, name, place, education or role, interests and skills, goal, closing. Peer introduction: opening, name, relationship, background, interests, closing. Notes are keywords only; turn them into sentences. Never share private details about another person.',e:['Notes: Ahmed Khan, Chitral, first-semester BS English, reading, goal teacher.','Peer: I would like to introduce my classmate, Ayesha Malik.','Reply: It is a pleasure to meet you.']},
-{u:'Unit 2',t:'Seven Sentence Patterns (S V O C A)',d:'1 S+V: Birds fly. 2 S+V+O: Ali reads books. 3 S+V+C: Ayesha is a doctor. 4 S+V+IO+DO: She gave me a gift. 5 S+V+O+C: They elected Ali captain. 6 S+V+A: He lives in Karachi. 7 S+V+O+A: She put the keys on the table. Subject complement describes the subject; object complement describes the object.',e:['The news made her happy. (her = O, happy = C)','We kept the books in the cupboard. (A = place)']},
-{u:'Unit 2',t:'Types of Phrases',d:'Noun phrase (the tall building), verb phrase (has been working), adjective phrase (very happy), adverb phrase (quite slowly), prepositional phrase (under the bridge), infinitive phrase (to finish the work), gerund phrase (-ing as noun: Reading books), participial phrase (-ing or -ed as adjective: wearing a red dress). A phrase has no complete subject and verb of its own.',e:['The girl wearing a red dress is my sister.','She enjoys learning English. (gerund phrase)']},
-{u:'Unit 2',t:'Types of Dependent Clauses',d:'Noun clause acts as a noun (What he said was true). Adjective or relative clause describes a noun (The book that I borrowed). Adverb clause gives time, reason, condition, contrast, purpose, place (Although he was tired, he worked). Essential relative clause has no commas; extra information has commas.',e:['I know that she is honest. (noun clause)','My brother, who lives in Lahore, is a doctor. (non-essential)']},
-{u:'Unit 2',t:'Compound Sentence Punctuation',d:'FANBOYS: comma before the word. Semicolon joins two related independent clauses. Conjunctive adverbs (however, therefore, moreover, consequently, nevertheless): semicolon before, comma after.',e:['I wanted to attend; however, I was ill.','It was raining; therefore, the match was cancelled.']},
-{u:'Unit 2',t:'Sentence Errors: Fragment, Run-on, Comma Splice',d:'Fragment: incomplete (Because I was tired.). Run-on: no punctuation or joiner (I was tired I went to bed.). Comma splice: only a comma between two independent clauses. Fix with a conjunction, a semicolon, or a dependent clause.',e:['Comma splice: The weather was cold, we stayed inside.','Fix: The weather was cold, so we stayed inside.','Word order: Always I am late. Right: I am always late.']},
-{u:'Unit 2',t:'How to Identify Any Sentence in an Exam',d:'Step 1 find subject and verb in each clause. Step 2 mark independent clauses. Step 3 mark dependent clauses. Step 4 name the structure (simple, compound, complex, compound-complex). Step 5 name the purpose (declarative, interrogative, imperative, optative, exclamatory). Step 6 check punctuation.',e:['Although I was tired, I studied, and I completed the work. = Compound-complex, Declarative.','Please wait until I return. = Complex, Imperative.','Do you know where he lives? = Complex, Interrogative.']}
-);
-Q.push(
-{q:'Which is correct?',o:['Thank you for help me.','Thank you for helping me.','Thank you to help me.','Thanks you for helping me.'],a:1,x:'Use verb-ing after for.'},
-{q:'I am grateful ___ my parents ___ their support.',o:['for / to','to / for','of / for','at / to'],a:1,x:'Grateful TO a person FOR a thing.'},
-{q:'Which greeting suits meeting someone at 8 pm?',o:['Good night','Good evening','Good afternoon','Good day-night'],a:1,x:'Good night is for leaving or going to bed.'},
-{q:'Congratulations ___ your success.',o:['for','at','on','to'],a:2,x:'The usual preposition is on.'},
-{q:'She gave me a gift. Pattern?',o:['S+V+O','S+V+C','S+V+IO+DO','S+V+O+C'],a:2,x:'me = indirect object, a gift = direct object.'},
-{q:'in the blue shirt is a ...',o:['Clause','Prepositional phrase','Noun clause','Sentence'],a:1,x:'It starts with a preposition and has no subject-verb pair.'},
-{q:'The weather was cold, we stayed inside. Error?',o:['Fragment','Comma splice','Wrong word order','No error'],a:1,x:'Two independent clauses joined by only a comma.'},
-{q:'What he said was true. What he said is a ...',o:['Noun clause','Adjective clause','Adverb clause','Phrase'],a:0,x:'It works as the subject, like a noun.'},
-{q:'Best closing for a formal letter to a teacher?',o:['Bye','Best wishes','Yours sincerely','With love'],a:2,x:'Yours sincerely is formal and suitable.'},
-{q:'Because I was tired. is a ...',o:['Complete sentence','Fragment','Compound sentence','Imperative'],a:1,x:'A dependent clause alone is a fragment.'},
-{q:'Which is correct?',o:['I appreciate for your help.','I appreciate your help.','I am appreciate your help.','I appreciating help.'],a:1,x:'Appreciate takes a direct object, no for.'},
-{q:'Do you know where he lives? is ...',o:['Simple, interrogative','Complex, interrogative','Compound, declarative','Complex, declarative'],a:1,x:'It has a noun clause (where he lives) and asks a question.'}
-);
 var WT=["My daily routine","Why education is important","My favourite sport","A day at GDC Chitral","The importance of time","My best friend","Mobile phones: good or bad?","Beauty of Chitral","How I will use computer science","A memorable event of my life","Importance of honesty","My future goals"];
 
-var $=function(i){return document.getElementById(i)},DB=null,owner=false,adminName="Owner",cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
-try{if(FIREBASE_CONFIG.projectId&&FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore()}}catch(e){console.error(e)}
+var DEFAULT_OPENROUTER_KEY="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";
+var OPENROUTER_MODELS=["openrouter/free","meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free"];
+var HF_MODELS=["meta-llama/Llama-3.3-70B-Instruct","Qwen/Qwen2.5-72B-Instruct","mistralai/Mistral-7B-Instruct-v0.3"];
+
+var $=function(i){return document.getElementById(i)},S=null,DB=null,U=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
 function pf(D){if(!DB||!uid)return Promise.resolve();return DB.doc("profiles/"+uid).set(D).catch(function(){})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add("hide")},2600)}
@@ -187,47 +136,99 @@ async function pidOf(p){return hx(await crypto.subtle.digest("SHA-256",new TextE
 async function kdf(s,salt){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(s),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},k,256))}
 function sys(){return "You are a kind Functional English (ENG-123) teacher for first-semester BS students in Pakistan. Reply in simple "+LANG+(LANG==="English"?"":", with English examples")+". Use plain text only, no markdown and no asterisks. Be clear and use short steps. "}
 
-uid=ls("fe_uid");
-if(!uid){uid="u"+Math.random().toString(36).slice(2)+Date.now().toString(36);ls("fe_uid",uid)}
+function getOrKey(){return ((ls("fe_or_key")||"").trim()||DEFAULT_OPENROUTER_KEY.trim())}
+function setOrKey(k){var v=(k||"").trim();if(v)ls("fe_or_key",v);else ls("fe_or_key",null)}
+function getHfKey(){return (ls("fe_hf_key")||"").trim()}
+function setHfKey(k){var v=(k||"").trim();if(v)ls("fe_hf_key",v);else ls("fe_hf_key",null)}
 
 // ---- words clickable
 function mk(e){var t=e.textContent;e.textContent="";t.split(/([A-Za-z\u2019'-]+)/).forEach(function(s,i){if(i%2){e.appendChild(el("span","w",s))}else if(s)e.appendChild(document.createTextNode(s))})}
 document.addEventListener("click",function(e){var w=e.target;if(!w.classList||!w.classList.contains("w"))return;$("wpw").textContent=w.textContent;$("wp").classList.remove("hide");run("Word: "+w.textContent+"\nSentence it appeared in: "+w.parentElement.textContent.slice(0,200)+"\nGive: 1) the Urdu meaning (in Urdu script and in Roman Urdu), 2) the part of speech, 3) three different easy English example sentences, each followed by its Roman Urdu meaning.",$("wpo"),{},0,true)});
 $("wpx").onclick=function(){$("wp").classList.add("hide")};
 
-// ---- AI (Direct Gemini REST API)
-async function askGemini(prompt){
- var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent",{
-  method:"POST",
-  headers:{"Content-Type":"application/json","x-goog-api-key":GEMINI_KEY},
-  body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
- });
- if(!r.ok){
-  var errTxt="";
-  try{var ej=await r.json();errTxt=(ej.error&&ej.error.message)||""}catch(e){}
-  throw new Error("AI Error ("+r.status+"): "+(errTxt||"Request failed"));
+// ---- OpenRouter primary -> Hugging Face fallback
+async function tryOpenRouter(prompt,systemMsg){
+ var key=getOrKey();
+ if(!key)throw new Error("NO_OR_KEY");
+ var lastErr=null;
+ for(var i=0;i<OPENROUTER_MODELS.length;i++){
+  try{
+   var res=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json",
+     "Authorization":"Bearer "+key,
+     "HTTP-Referer":location.origin||"https://localhost",
+     "X-Title":"Functional English Master"
+    },
+    body:JSON.stringify({
+     model:OPENROUTER_MODELS[i],
+     messages:[
+      {role:"system",content:systemMsg},
+      {role:"user",content:prompt}
+     ]
+    })
+   });
+   if(!res.ok){lastErr=new Error("OR_HTTP_"+res.status);continue;}
+   var data=await res.json();
+   var txt=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+   if(txt&&txt.trim())return txt.trim();
+  }catch(e){lastErr=e;}
  }
- var j=await r.json();
- return ((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||""}).join("");
+ throw lastErr||new Error("OR_FAILED");
+}
+
+async function tryHuggingFace(prompt,systemMsg){
+ var hfKey=getHfKey();
+ if(!hfKey)throw new Error("NO_HF_KEY");
+ var lastErr=null;
+ for(var i=0;i<HF_MODELS.length;i++){
+  try{
+   var res=await fetch("https://router.huggingface.co/v1/chat/completions",{
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json",
+     "Authorization":"Bearer "+hfKey
+    },
+    body:JSON.stringify({
+     model:HF_MODELS[i],
+     messages:[
+      {role:"system",content:systemMsg},
+      {role:"user",content:prompt}
+     ]
+    })
+   });
+   if(!res.ok){lastErr=new Error("HF_HTTP_"+res.status);continue;}
+   var data=await res.json();
+   var txt=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+   if(txt&&txt.trim())return txt.trim();
+  }catch(e){lastErr=e;}
+ }
+ throw lastErr||new Error("HF_FAILED");
 }
 
 async function run(p,out,btn,gain,urdu){
  out.classList.remove("hide");
- if(!GEMINI_KEY||GEMINI_KEY==="PASTE_YOUR_NEW_GEMINI_KEY_HERE"){
-  out.textContent="AI helper is switched off. Paste a valid Gemini API key in index.html.";
-  return;
- }
- btn.disabled=true;out.textContent="Thinking...";
+ if(btn)btn.disabled=true;
+ out.textContent="Thinking...";
+ var systemMsg=(urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys());
  try{
-  var txt=await askGemini((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p);
-  out.textContent=txt||"No response received.";
+  var txt="";
+  try{
+   txt=await tryOpenRouter(p,systemMsg);
+  }catch(orErr){
+   out.textContent="OpenRouter busy, trying Hugging Face fallback...";
+   txt=await tryHuggingFace(p,systemMsg);
+  }
+  out.textContent=txt;
   mk(out);
   if(gain)addXp(gain);
   return txt;
  }catch(e){
-  out.textContent=e.message||"Something went wrong. Please try again.";
+  out.textContent="Both OpenRouter and Hugging Face could not respond right now. Check your API keys in 'AI Keys' or try again shortly.";
+  return null;
  }finally{
-  btn.disabled=false;
+  if(btn)btn.disabled=false;
  }
 }
 function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return;DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp})}
@@ -235,61 +236,6 @@ function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return
 // ---- gate
 function gate(){var g=$("gate");g.textContent="";var c=el("div","card");g.appendChild(c);g.classList.remove("hide");$("app").classList.add("hide");return c}
 function msg(m,lo){var c=gate();c.appendChild(el("h3",0,m));if(lo){var b=el("button","go",lo);b.onclick=logout;c.appendChild(b)}}
-
-// ---- On-Page Admin Login Screen
-function adminLoginScreen(){
- var c=gate();
- c.appendChild(el("div","tag","Owner Access"));
- c.appendChild(el("h3",0,"Admin Login"));
- c.appendChild(el("div","mu","Enter your details and admin password to open the owner panel."));
- var nm=el("input");nm.placeholder="Your Name (e.g. Azaz Ali Shah)";nm.value=ls("fe_adm_n")||"";
- var ph=el("input");ph.type="tel";ph.placeholder="Phone Number";ph.value=ls("fe_adm_p")||"";
- var pw=el("input");pw.type="password";pw.placeholder="Admin Password";
- var er=el("div","err");
- var b=el("button","go","Login as Admin");
- var bk=el("button","go alt","Go to Student Login");
- bk.onclick=function(){location.hash="";render()};
-
- b.onclick=async function(){
-  er.textContent="";
-  var n=nm.value.trim(), p=ph.value.replace(/\D/g,""), pass=pw.value;
-  if(n.length<2)return er.textContent="Please enter your name.";
-  if(p.length<10)return er.textContent="Please enter a valid phone number.";
-  if(!pass)return er.textContent="Please enter the admin password.";
-  b.disabled=true;
-  try{
-   var h=await kdf(pass,"fe-admin-salt");
-   var d=await DB.doc("config/admin").get();
-   if(!d.exists){
-    if(pass===DEFAULT_ADMIN_PW){
-     await DB.doc("config/admin").set({h:h,n:n,p:p});
-     owner=true;adminName=n;ls("fe_adm_n",n);ls("fe_adm_p",p);
-     render();
-    }else{
-     er.textContent="Wrong admin password.";
-    }
-   }else{
-    var data=d.data();
-    if(data.h===h){
-     owner=true;adminName=n;ls("fe_adm_n",n);ls("fe_adm_p",p);
-     render();
-    }else if(pass===DEFAULT_ADMIN_PW && !data.custom){
-     await DB.doc("config/admin").set({h:h,n:n,p:p});
-     owner=true;adminName=n;ls("fe_adm_n",n);ls("fe_adm_p",p);
-     render();
-    }else{
-     er.textContent="Wrong admin password.";
-    }
-   }
-  }catch(e){
-   er.textContent="Database error: "+e.message;
-  }finally{
-   b.disabled=false;
-  }
- };
- [nm,ph,pw,b,bk,er].forEach(function(x){c.appendChild(x)});
-}
-
 function pinScreen(){
  var c=gate();c.appendChild(el("h3",0,"Enter the access PIN"));c.appendChild(el("div","mu","Ask the owner (Azaz Ali Shah) for the PIN."));
  var i=el("input");i.type="password";i.placeholder="Access PIN";var er=el("div","err");var b=el("button","go","Unlock");
@@ -309,41 +255,33 @@ function authScreen(mode){
   b.disabled=true;
   try{var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
    if(reg){if(d.exists)return er.textContent="This phone number is already registered. Please log in.";
-    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];enter({pid:pid,h:h,n:n,p:p})}
+    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;enter({pid:pid,h:h,n:n,p:p})}
    else{if(!d.exists)return er.textContent="No account found. Please sign up first.";var D=d.data(),h2=await kdf(pw.value,D.s);
-    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
-  }catch(e){er.textContent="Could not reach the server. Check Firestore rules and internet connection."}
+    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
+  }catch(e){er.textContent="Could not reach the server. Make sure you are signed in to claude.ai."}
   finally{b.disabled=false}
  };
  (reg?[nm,ph,pw,b,sw,er]:[ph,pw,b,sw,er]).forEach(function(n){c.appendChild(n)});
 }
 function enter(s){sess=s;ls("fe_sess",JSON.stringify(s));watch();render()}
 function watch(){if(unS)unS();unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
-function logout(){if(owner){owner=false;location.hash="";render();return}if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
+function logout(){if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
 $("bout").onclick=logout;
 
 function render(){
- if(!DB)return msg("The website is not connected to its database yet. Check FIREBASE_CONFIG.");
- if(location.hash==="#admin"&&!owner)return adminLoginScreen();
  if(owner){showApp();return}
+ if(!DB)return msg("Please open this page in claude.ai and sign in to use it.");
  if(cfg.h&&ls("fe_pin")!==cfg.h)return pinScreen();
  if(!sess)return authScreen("login");
  if(sus)return msg("Your account has been suspended by the owner.","Log out");
  showApp();
 }
-function showApp(){
- $("gate").classList.add("hide");
- $("app").classList.remove("hide");
- $("who").textContent=owner?"Owner ("+adminName+")":"Hi, "+sess.n;
- $("xp").textContent=xp+" XP";
- $("bout").classList.remove("hide");
- if(!ready){ready=true;build()}
-}
+function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner view":"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.toggle("hide",owner);if(!ready){ready=true;build()}}
 
-// ---- app
+// ---- app (all topics unlocked freely)
 function show(id){document.querySelectorAll("#app section").forEach(function(s){s.classList.toggle("hide",s.id!==id)});document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===id)});window.scrollTo({top:0,behavior:"smooth"})}
 function build(){
- [["learn","Path"],["vis","Visual"],["quiz","Quiz"],["prac","Practice"],["write","Write"],["ask","Ask"]].concat(owner?[["admin","Admin"]]:[]).forEach(function(t){var b=el("button",t[0]==="learn"?"on":"",t[1]);b.dataset.t=t[0];b.onclick=function(){show(t[0]);if(t[0]==="quiz"&&!qo.length)qStart()};$("nav").appendChild(b)});
+ [["learn","Learn"],["quiz","Quiz"],["prac","Practice"],["write","Write"],["ask","Ask"]].concat(owner?[["admin","Admin"]]:[]).forEach(function(t){var b=el("button",t[0]==="learn"?"on":"",t[1]);b.dataset.t=t[0];b.onclick=function(){show(t[0]);if(t[0]==="quiz"&&!qo.length)qStart()};$("nav").appendChild(b)});
  var L=$("learn");
  T.forEach(function(x,i){var c=el("div","card");c.style.animationDelay=(i*50)+"ms";var dt=el("details"),sm=el("summary",0,"See examples");dt.appendChild(sm);
   x.e.forEach(function(e){var d=el("div","ex",e);mk(d);dt.appendChild(d)});
@@ -353,7 +291,7 @@ function build(){
  newT();$("wnew").onclick=newT;
  $("wchk").onclick=function(){var a=$("wtxt").value.trim();if(a.length<10)return;run("Topic: "+$("wtopic").textContent+"\nStudent paragraph:\n"+a+"\n\nCheck it in detail: 1) marks out of 10, 2) every grammar, spelling and punctuation mistake (what is wrong, the correct form, why), 3) how many simple, compound, complex and compound-complex sentences were used and which is which, 4) structure (topic sentence, supporting sentences, conclusion), 5) a fully corrected paragraph, 6) two tips for next time.",$("wout"),$("wchk"),15)};
  $("achk").onclick=function(){var a=$("atxt").value.trim();if(!a)return;run("Student question: "+a+"\nExplain from the very basics, step by step, with 2 examples and one small practice question at the end.",$("aout"),$("achk"),2)};
- pathUI();visUI();if(owner)adminUI();
+ if(owner)adminUI();
 }
 var curQ="";
 async function newQ(){var t=T[$("ptopic").value];$("pans").value="";$("pout").classList.add("hide");var q=$("pq");q.classList.remove("hide");q.textContent="Making a new question...";
@@ -363,7 +301,7 @@ function newT(){$("wtopic").textContent="Topic: "+WT[Math.floor(Math.random()*WT
 
 // quiz
 var qo=[],qi=0,qs=0;
-function qStart(){qo=Q.slice().sort(function(){return Math.random()-.5}).slice(0,15);qi=0;qs=0;qShow()}
+function qStart(){qo=Q.slice().sort(function(){return Math.random()-.5});qi=0;qs=0;qShow()}
 function qShow(){var b=$("qbox");b.textContent="";
  if(qi>=qo.length){b.appendChild(el("div","q","Score: "+qs+" / "+qo.length));var r=el("button","go","Play again");r.onclick=qStart;b.appendChild(r);return}
  var q=qo[qi],done=false,ex=el("div","out hide"),nx=el("button","go hide",qi+1<qo.length?"Next":"See score");nx.onclick=function(){qi++;qShow()};
@@ -374,53 +312,32 @@ function qShow(){var b=$("qbox");b.textContent="";
  b.appendChild(ex);b.appendChild(nx)}
 
 // header buttons
+$("bai").onclick=function(){
+ var curOr=getOrKey();
+ var nextOr=prompt("Primary - OpenRouter API Key:",curOr);
+ if(nextOr!==null)setOrKey(nextOr);
+ var curHf=getHfKey();
+ var nextHf=prompt("Fallback - Hugging Face Token (optional):",curHf);
+ if(nextHf!==null)setHfKey(nextHf);
+ toast("AI keys updated");
+};
 $("blg").onclick=function(){LANG=LANG==="English"?"Roman Urdu":"English";$("blg").textContent="Explain: "+LANG};
 $("bth").onclick=function(){var r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
-$("bsh").onclick=async function(){var u=cfg.share||location.origin+location.pathname;
+$("bsh").onclick=async function(){var u=cfg.share;if(!u)return toast(owner?"Set the share link in the Admin tab first.":"The owner has not set a share link yet.");
  var t="Learn Functional English (ENG-123) with this free site by Azaz Ali Shah, GDC Chitral: "+u+(cfg.h?"\nAsk Azaz for the access PIN.":"");
  try{if(navigator.share)await navigator.share({title:"Functional English Master",text:t});else{await navigator.clipboard.writeText(t);toast("Link copied. Paste it in WhatsApp.")}}catch(e){toast("Could not share. Copy the link manually: "+u)}};
 
 // ---- admin (owner only)
 var PR=[],SU={};
 function adminUI(){
- var a=$("admin");
- a.textContent="";
- var c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
-
- // Change Admin Password Section
- c.appendChild(el("h3",0,"Change Admin Password"));
- c.appendChild(el("div","mu","Update the password used to log into this Admin Panel."));
- var apw=el("input");apw.type="password";apw.placeholder="New Admin Password (6+ characters)";
- var sapw=el("button","go","Update Admin Password");
- sapw.onclick=async function(){
-  if(apw.value.length<6)return toast("Admin password must be at least 6 characters.");
-  sapw.disabled=true;
-  try{
-   var h=await kdf(apw.value,"fe-admin-salt");
-   await DB.doc("config/admin").set({h:h,custom:true},{merge:true});
-   apw.value="";
-   toast("Admin password updated successfully!");
-  }catch(e){
-   toast("Failed to update password.");
-  }finally{
-   sapw.disabled=false;
-  }
- };
- [apw,sapw].forEach(function(n){c.appendChild(n)});
-
- // Access PIN Section
- var hPin=el("h3",0,"Access PIN");hPin.style.marginTop="16px";
- c.appendChild(hPin);
- c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
+ var a=$("admin"),c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
+ c.appendChild(el("h3",0,"Access PIN"));c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
  sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
  rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
- var hSh=el("h3",0,"Share link");hSh.style.marginTop="16px";
- var si=el("input");si.placeholder="Paste your website share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
+ var si=el("input");si.placeholder="Paste your artifact share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
  ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
- [pi,sp,rp,hSh,si,ss].forEach(function(n){c.appendChild(n)});
-
- // Registered Users Section
+ [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
  var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
  function draw(){lst.textContent="";if(!PR.length)lst.appendChild(el("div","mu","No users yet."));
   PR.forEach(function(d){var D=d.data(),sp2=!!SU[D.i],r=el("div","row"),i=el("div",0,D.n+" | "+D.p+" | "+(D.xp||0)+" XP | last seen "+new Date(D.t||0).toLocaleDateString()+(sp2?" | SUSPENDED":""));
@@ -429,131 +346,14 @@ function adminUI(){
  if(DB){DB.collection("profiles").onSnapshot(function(s){PR=s.docs;draw()});DB.collection("suspended").onSnapshot(function(s){SU={};s.docs.forEach(function(d){if(d.data().on)SU[d.id]=1});draw()})}
 }
 
-// ---- learning path
-var done=[];try{done=JSON.parse(ls('fe_done')||'[]')}catch(e){}
-var K=[
-['Which is the correct order of a self-introduction?','Greeting, name, background, interests, goal, closing','Goal, closing, name, greeting','Interests, closing, greeting, name','Move from general to specific.'],
-['Most polite way to ask for leave?','I would be grateful if you could grant me two days’ leave.','Give me leave.','I want leave now.','Polite openers soften a request.'],
-['Which is a command?','Open the door.','Could you please open the door?','Would you mind opening the door?','A command is a direct order; requests use please, could, would.'],
-['Best way to decline an invitation politely?','Thank you, but I regret that I cannot attend.','No, I will not come.','Maybe, whatever.','Thank, then regret, then give no rude refusal.'],
-['How do you ask the teacher to say it again?','Could you please repeat that?','Say again.','Repeat it now!','Use polite classroom language.'],
-['A formal thank-you letter to a teacher ends with:','Yours sincerely,','Bye bye,','See you!','Yours sincerely is the formal close.'],
-['Which is a clause?','when the teacher arrived','in the classroom','after the exam','A clause has a subject and a verb.'],
-['Which sentence is simple?','She reads and writes daily.','She reads, and he writes.','Because she reads, she learns.','Only one independent clause.'],
-['Which is a compound sentence?','I studied hard, so I passed.','Because I studied, I passed.','I studied hard.','Two independent clauses joined by so.'],
-['Which is a complex sentence?','I am studying because the quiz is tomorrow.','I am studying, and he is resting.','I study daily.','One independent plus one dependent clause.'],
-['Because it rained, I stayed home, and she cooked. How many clauses?','2 independent and 1 dependent','1 independent and 2 dependent','3 independent','Compound-complex needs 2+ independent and 1+ dependent.'],
-['Long live our country! is which kind?','Optative','Imperative','Interrogative','It expresses a wish.'],
-['The sentence that states the main idea of a paragraph is the:','Topic sentence','Conclusion','Supporting sentence','The topic sentence opens the paragraph.'],
-['Convincing the reader to act is which paragraph type?','Persuasive','Narrative','Descriptive','Persuasive paragraphs convince.'],
-['What comes right after brainstorming in essay writing?','Outline','Final copy','Revision','Order: topic, brainstorm, outline, draft, revise, final.'],
-['Which sentence is punctuated correctly?','Ali’s bag is here; they’re late.','Alis’ bag is here, they’re late.','Ali’s bag is here they’re late.','Apostrophe for ownership and short form; semicolon joins related clauses.'],
-['Which is capitalized correctly?','On Monday, I will meet Dr. Khan in Chitral.','on monday, i will meet dr. khan in chitral.','On monday, I will meet Dr. Khan in chitral.','Capitalize days, names, places and I.'],
-['Looking quickly for a date or name is called:','Scanning','Skimming','Extensive reading','Scanning finds specific facts.'],
-['Which tense do we use to narrate a true past story?','Past tense','Future tense','Present continuous','Stories of past events use past tense.'],
-['Good morning, Professor is:','Formal','Informal','Slang','It shows respect.'],
-['Best reply to: I passed my exam!','Congratulations! Your hard work has paid off.','So what?','Good night!','Show happiness and encouragement.'],
-['Which is most formal?','I sincerely appreciate your guidance.','Thanks a lot!','You are the best!','Sincerely appreciate is formal.'],
-['Which sentence is correct?','I appreciate your help.','I appreciate for your help.','I am appreciate your help.','Appreciate takes a direct object.'],
-['Where does the subject line come in a formal letter?','After the recipient address, before the salutation','After the signature','Before the date','Layout order matters.'],
-['Introductory notes should be:','Brief keywords used as reminders','A full script read word for word','Long unrelated details','Notes guide you; they are not a script.'],
-['They elected Ali captain. What is captain?','Object complement','Subject complement','Adverbial','Captain describes the object Ali.'],
-['The girl wearing a red dress is my sister. wearing a red dress is a:','Participial phrase','Gerund phrase','Infinitive phrase','A participle used as an adjective.'],
-['The book that I borrowed is interesting. that I borrowed is a:','Adjective clause','Noun clause','Adverb clause','It describes the noun book.'],
-['Which is punctuated correctly?','It was raining; therefore, the match was cancelled.','It was raining, therefore the match was cancelled.','It was raining therefore; the match was cancelled.','Semicolon before, comma after a conjunctive adverb.'],
-['Which is a run-on sentence?','I was tired I went to bed.','I was tired, so I went to bed.','Because I was tired, I went to bed.','No joiner or punctuation between clauses.'],
-['Although I was tired, I studied, and I completed the work. is:','Compound-complex','Complex','Compound','Two independent clauses and one dependent clause.']
-];
-T.forEach(function(t,i){t.id=i;t.k=K[i]});
-function mkQ(k){var o=[k[1],k[2],k[3]].map(function(x,i){return{t:x,c:!i}}).sort(function(){return Math.random()-.5});return{q:k[0],o:o.map(function(x){return x.t}),a:o.findIndex(function(x){return x.c}),x:k[4]}}
-K.forEach(function(k){Q.push(mkQ(k))});
-T=[0,24,1,2,4,19,20,21,22,5,23,3,6,26,27,7,8,28,9,10,11,25,29,30,12,13,14,15,16,17,18].map(function(i){return T[i]});
-function saveDone(){ls('fe_done',JSON.stringify(done));if(owner||!sess||!DB)return;DB.doc('logins/'+sess.pid).update({done:done}).catch(function(){})}
-function unlocked(i){return owner||i===0||done.indexOf(T[i-1].id)>-1}
-function lvl(){return xp<60?'Beginner':xp<200?'Learner':xp<500?'Scholar':'Master'}
-function say(s){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
-function pathUI(){var L=$('learn');L.textContent='';
- var hd=el('div','card'),n=done.length,pc=Math.round(n/T.length*100);
- hd.appendChild(el('div','tag','Your learning path'));hd.appendChild(el('h3',0,n+' of '+T.length+' topics mastered | Level: '+lvl()));
- var bar=el('div','pbar'),fl=el('div','pfill');fl.style.width=pc+'%';bar.appendChild(fl);hd.appendChild(bar);
- hd.appendChild(el('div','mu','Go in order: read the definition, listen to the examples, pass the check, and the next topic unlocks. Then test yourself in the Quiz tab, practise with AI, and watch the Visual lessons.'));L.appendChild(hd);
- var u='';
- T.forEach(function(t,i){if(t.u!==u){u=t.u;L.appendChild(el('div','tag',u))}
-  var ok=unlocked(i),dn=done.indexOf(t.id)>-1,r=el('div','card path'+(ok?'':' lock'));
-  r.appendChild(el('b',0,(dn?'✅ ':ok?'▶️ ':'🔒 ')+(i+1)+'. '+t.t));
-  r.onclick=function(){ok?openT(i):toast('Finish the previous topic first.')};L.appendChild(r)})}
-function openT(i){var t=T[i],L=$('learn');L.textContent='';window.scrollTo({top:0});
- var bk=el('button','go alt sm','← Back to path');bk.onclick=pathUI;L.appendChild(bk);
- var c=el('div','card');c.style.marginTop='10px';c.appendChild(el('div','tag',t.u+' | Topic '+(i+1)+' of '+T.length));var h=el('h3',0,t.t);mk(h);c.appendChild(h);
- c.appendChild(el('div','tag','1. Definition and explanation'));var d=el('div','ex',t.d);mk(d);c.appendChild(d);
- c.appendChild(el('div','tag','2. Examples (tap the speaker to listen)'));
- t.e.forEach(function(e){var r=el('div','ex'),s=el('span',0,e);mk(s);var b=el('button','go alt sm','🔊');b.style.marginLeft='8px';b.onclick=function(){say(e)};r.appendChild(s);r.appendChild(b);c.appendChild(r)});
- var eb=el('button','go alt','Explain in simple words'),eo=el('div','out hide');eb.onclick=function(){run('Explain this topic very simply for a beginner, with 2 easy examples: '+t.t+'. '+t.d,eo,eb,2)};c.appendChild(eb);c.appendChild(eo);
- c.appendChild(el('div','tag','3. Check yourself to unlock the next topic'));
- var tb=el('div');c.appendChild(tb);
- function ask(){tb.textContent='';var q=mkQ(t.k),fin=false,ex=el('div','out hide'),qq=el('div','q',q.q);mk(qq);tb.appendChild(qq);
-  q.o.forEach(function(o,j){var b=el('button','opt',o);b.onclick=function(){if(fin)return;
-   if(j===q.a){fin=true;b.classList.add('good');var first=done.indexOf(t.id)<0;if(first){done.push(t.id);saveDone();addXp(20)}
-    ex.textContent='Correct! '+q.x+(first?' +20 XP. Topic completed.':'');ex.classList.remove('hide');
-    var nx=el('button','go',i+1<T.length?'Next topic →':'Back to path');nx.onclick=function(){i+1<T.length?openT(i+1):pathUI()};tb.appendChild(nx)}
-   else{b.classList.add('bad');b.disabled=true;ex.textContent='Not quite. Re-read the definition above and try another option.';ex.classList.remove('hide')}};tb.appendChild(b)});
-  tb.appendChild(ex)}
- ask();
- var pb=el('button','go alt','4. English practice with AI');pb.onclick=function(){$('ptopic').value=i;show('prac');newQ()};c.appendChild(pb);L.appendChild(c)}
-
-// ---- visual lessons
-function play(st,items,blk){st.textContent='';items.forEach(function(x,i){var s=el('span','vz '+x[1]+(blk?' blk':''));s.style.animationDelay=(i*550)+'ms';s.appendChild(document.createTextNode(x[0]));s.appendChild(el('small',0,x[2]));st.appendChild(s)})}
-function rp(a){return a[Math.floor(Math.random()*a.length)]}
-function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
-var VB={simple:['I study for the quiz','My friend and I play cricket','She reads and writes daily','The children are playing in the garden','The old bridge collapsed during the storm','Ali reads books every evening','The teacher and the students entered the room','My parents live in Chitral'],
- comp:[['I was tired','I finished my work','but'],['It was raining','we stayed inside','so'],['She wanted to go','she was ill','but'],['He studied all night','he passed the test','and'],['The task was difficult','she completed it','yet'],['You can walk','you can take a bus','or'],['The bell rang','the students left','and'],['The road was blocked','we took another route','so'],['I love football','he loves cricket','but']],
- cx:[['Because it was raining','we stayed inside'],['Although he was tired','he kept working'],['When the bell rang','the students left'],['After the class ended','we went home'],['Since the road was blocked','we took another route'],['Although she was ill','she attended class'],['Because the exam was near','they studied hard'],['Before the sun set','we reached the village']],
- cc:[['Because the exam was near','the students studied','and','the teacher helped them'],['Although it was raining','the match continued','and','the crowd stayed'],['When the teacher arrived','the students stood up','and','the class became quiet'],['Because the road was blocked','we took another route','and','we reached late'],['After the rain stopped','the children went outside','and','they played cricket']]};
-var PT={'S+V':[['S','V'],['Birds|fly','The baby|cried','The sun|rises','The audience|laughed']],'S+V+O':[['S','V','O'],['Ali|reads|books','Sara|opened|the window','We|watched|a film','The teacher|explained|the lesson']],'S+V+C':[['S','V','C'],['Ayesha|is|a doctor','The sky|became|dark','My father|is|kind','The soup|tastes|delicious']],'S+V+IO+DO':[['S','V','IO','DO'],['She|gave|me|a gift','The teacher|taught|us|English','Ali|sent|his friend|a message','My mother|bought|me|a book']],'S+V+O+C':[['S','V','O','C'],['They|elected|Ali|captain','We|found|the task|difficult','The news|made|her|happy','They|named|the baby|Ahmed']],'S+V+A':[['S','V','A'],['He|lives|in Karachi','The meeting|is|at noon','She|stayed|at home','The children|are|upstairs']],'S+V+O+A':[['S','V','O','A'],['She|put|the keys|on the table','He|placed|the bag|near the door','They|sent|the parcel|to Lahore','We|kept|the books|in the cupboard']]};
-var PU={'Declarative':[['The college is closed today','She studies English','The sun rises in the east','Our college has a large library'],'.','Statement'],'Interrogative':[['Is the college open today','Where do you live','Have you completed your work','Can you help me'],'?','Question'],'Imperative':[['Please open the window','Close the door','Listen carefully','Let us begin the lesson'],'.','Order or request'],'Optative':[['May you succeed in life','May God bless you','May your future be bright','May you achieve your goals'],'!','Wish or prayer'],'Exclamatory':[['What a beautiful day','How clever she is','What wonderful news','How time flies'],'!','Strong feeling']};
-var TH={'Close friend':[['Thanks a million for helping me!','Thanks a lot, you are a lifesaver!','I owe you one, buddy!'],'c1','Informal'],'Classmate':[['Thanks for sharing your notes with me.','Thanks very much for your help.','I really appreciate your time.'],'c2','Semi-formal'],'Teacher':[['I sincerely appreciate your guidance.','I am grateful for your valuable guidance.','Thank you for explaining the lesson so clearly, Sir.'],'c0','Formal'],'Principal':[['Please accept my sincere gratitude for your support.','I greatly appreciate your time and consideration.','I would like to express my heartfelt gratitude.'],'c3','Very formal']};
-var LT={'To a teacher':['Dear Sir,','Subject: Letter of Thanks for Your Guidance','Yours sincerely,'],'To a parent':['Dear Father,','Subject: Thank You for Your Support','With love and sincere thanks,'],'To a friend':['Dear Ahmed,','Subject: Thanks for Your Help','Best wishes,'],'To the principal':['Respected Principal Sir,','Subject: Letter of Thanks','Yours sincerely,']};
-function visUI(){var V=$('vis');
- var G=[{h:'Sentence structure',s:'Blue = independent clause, yellow = dependent clause, grey = joiner. A new sentence every tap.',o:{
- 'Simple':function(){return[[rp(VB.simple)+'.','i','1 independent clause']]},
- 'Compound':function(){var p=rp(VB.comp);return[[cap(p[0]),'i','Independent 1'],[', '+p[2],'k','FANBOYS'],[p[1]+'.','i','Independent 2']]},
- 'Complex':function(){var p=rp(VB.cx);return Math.random()<.5?[[p[0]+',','d','Dependent'],[p[1]+'.','i','Independent']]:[[cap(p[1]),'i','Independent'],[p[0].toLowerCase()+'.','d','Dependent']]},
- 'Compound-complex':function(){var p=rp(VB.cc);return[[p[0]+',','d','Dependent'],[p[1]+',','i','Independent 1'],[p[2],'k','FANBOYS'],[p[3]+'.','i','Independent 2']]}}},
- {h:'Sentence purpose',s:'See how each type is built and punctuated.',o:{}},
- {h:'Seven sentence patterns',s:'S subject, V verb, O object, C complement, A adverbial.',o:{}},
- {h:'Choose the right thanks',s:'Same feeling, different level of formality.',o:{}},
- {h:'Formal letter layout',s:'Each block appears in the order you must write it.',b:1,o:{}}];
- Object.keys(PU).forEach(function(k){var p=PU[k];G[1].o[k]=function(){return[[rp(p[0]),'i',p[2]],[p[1],'k','End mark']]}});
- Object.keys(PT).forEach(function(k){var p=PT[k];G[2].o[k]=function(){return rp(p[1]).split('|').map(function(w,i){return[w,'c'+i,p[0][i]]})}});
- Object.keys(TH).forEach(function(k){var p=TH[k];G[3].o[k]=function(){return[[rp(p[0]),p[1],p[2]]]}});
- Object.keys(LT).forEach(function(k){var p=LT[k];G[4].o[k]=function(){var r=rp(['your guidance and encouragement','your constant support','the time you gave me','your valuable advice']);return[['Sender address','c0','1'],['Date','c1','2'],['Recipient name and address','c2','3'],[p[1],'c3','4'],[p[0],'c4','5'],['I am writing to express my sincere gratitude for '+r+'.','c0','6'],['Body: explain how it helped you','c1','7'],['Thank you once again.','c2','8'],[p[2],'c3','9'],['Signature and full name','c4','10']]}});
- G.forEach(function(g){var c=el('div','card'),cur=null,st=el('div','stage'),row=el('div');c.appendChild(el('div','tag','Animated lesson | new example every tap'));c.appendChild(el('h3',0,g.h));c.appendChild(el('div','mu',g.s));
-  function go(k){cur=k;play(st,g.o[k](),g.b)}
-  Object.keys(g.o).forEach(function(k,i){var b=el('button','go alt sm',k);b.style.margin='6px 6px 0 0';b.onclick=function(){go(k)};row.appendChild(b);if(!i)go(k)});
-  var nb=el('button','go sm','🔄 New example');nb.style.marginTop='6px';nb.onclick=function(){go(cur)};row.appendChild(nb);
-  c.appendChild(row);c.appendChild(st);V.appendChild(c)})}
-
 // ---- boot
-window.addEventListener("hashchange",render);
 (async function(){
+ try{DB=await claude.use("db")}catch(e){}
+ try{U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}catch(e){}
+ try{S=await claude.use("sample")}catch(e){}
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
- if(DB){
-  await new Promise(function(res){
-   var f=false;
-   DB.doc("config/main").onSnapshot(function(s){
-    cfg=s.exists?s.data():{};
-    if(!f){f=true;res()}else if(ready||!owner)render();
-   },function(){if(!f){f=true;res()}});
-   setTimeout(function(){if(!f){f=true;res()}},8000);
-  });
- }
- if(!owner&&DB&&sess){
-  try{
-   var d=await DB.doc("logins/"+sess.pid).get();
-   if(!d.exists||d.data().h!==sess.h)sess=null;
-   else{xp=d.data().xp||0;done=d.data().done||[];watch()}
-  }catch(e){}
- }
+ if(DB){await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)})}
+ if(!owner&&DB&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;watch()}}catch(e){}}
  render();
 })();
 </script>
