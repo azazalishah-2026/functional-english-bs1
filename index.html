@@ -125,11 +125,13 @@ var DEFAULT_OPENROUTER_KEY="sk-or-v1-a04ef7f6b5a6ab0ce7e411847c5e79b7080e053eafb
 var OPENROUTER_MODELS=["openrouter/free","meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free"];
 var HF_MODELS=["meta-llama/Llama-3.3-70B-Instruct","Qwen/Qwen2.5-72B-Instruct","mistralai/Mistral-7B-Instruct-v0.3"];
 
-var $=function(i){return document.getElementById(i)},S=null,DB=null,U=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
-function pf(D){if(!DB||!uid)return Promise.resolve();return DB.doc("profiles/"+uid).set(D).catch(function(){})}
+var $=function(i){return document.getElementById(i)},S=null,DB=null,U=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="",localMode=false;
+
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add("hide")},2600)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function jGet(k,fb){try{var v=ls(k);return v?JSON.parse(v):fb}catch(e){return fb}}
+function jSet(k,v){ls(k,JSON.stringify(v))}
 function hx(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
 function rnd(){return hx(crypto.getRandomValues(new Uint8Array(12)))}
 async function pidOf(p){return hx(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fe-"+p))).slice(0,24)}
@@ -140,6 +142,33 @@ function getOrKey(){return ((ls("fe_or_key")||"").trim()||DEFAULT_OPENROUTER_KEY
 function setOrKey(k){var v=(k||"").trim();if(v)ls("fe_or_key",v);else ls("fe_or_key",null)}
 function getHfKey(){return (ls("fe_hf_key")||"").trim()}
 function setHfKey(k){var v=(k||"").trim();if(v)ls("fe_hf_key",v);else ls("fe_hf_key",null)}
+
+// Local fallback store when outside claude.ai
+function localStore(){
+ var logins=jGet("fe_local_logins",{});
+ var profiles=jGet("fe_local_profiles",{});
+ var suspended=jGet("fe_local_suspended",{});
+ var config=jGet("fe_local_cfg",{});
+ return {
+  getCfg:function(){return config;},
+  setCfg:function(c){config=c;jSet("fe_local_cfg",c);},
+  getLogin:function(pid){return logins[pid]||null;},
+  setLogin:function(pid,d){logins[pid]=d;jSet("fe_local_logins",logins);},
+  updateXp:function(pid,val){if(logins[pid]){logins[pid].xp=val;jSet("fe_local_logins",logins);}if(profiles[pid]){profiles[pid].xp=val;profiles[pid].t=Date.now();jSet("fe_local_profiles",profiles);}},
+  setProfile:function(pid,d){profiles[pid]=d;jSet("fe_local_profiles",profiles);},
+  listProfiles:function(){return Object.keys(profiles).map(function(k){return {data:function(){return profiles[k];}};});},
+  isSuspended:function(pid){return !!(suspended[pid]&&suspended[pid].on);},
+  setSuspended:function(pid,on){if(on)suspended[pid]={on:true,at:Date.now()};else delete suspended[pid];jSet("fe_local_suspended",suspended);},
+  listSuspended:function(){return Object.keys(suspended).map(function(k){return {id:k,data:function(){return suspended[k];}};});}
+ };
+}
+var LDB=localStore();
+
+function pf(D){
+ if(localMode){if(D&&D.i)LDB.setProfile(D.i,D);return Promise.resolve();}
+ if(!DB||!uid)return Promise.resolve();
+ return DB.doc("profiles/"+uid).set(D).catch(function(){});
+}
 
 // ---- words clickable
 function mk(e){var t=e.textContent;e.textContent="";t.split(/([A-Za-z\u2019'-]+)/).forEach(function(s,i){if(i%2){e.appendChild(el("span","w",s))}else if(s)e.appendChild(document.createTextNode(s))})}
@@ -231,7 +260,19 @@ async function run(p,out,btn,gain,urdu){
   if(btn)btn.disabled=false;
  }
 }
-function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return;DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp})}
+
+function addXp(n){
+ xp+=n;
+ $("xp").textContent=xp+" XP";
+ if(localMode){
+  if(sess&&sess.pid)LDB.updateXp(sess.pid,xp);
+  ls("fe_local_xp",String(xp));
+  return;
+ }
+ if(owner||!sess||!DB)return;
+ DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});
+ pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp});
+}
 
 // ---- gate
 function gate(){var g=$("gate");g.textContent="";var c=el("div","card");g.appendChild(c);g.classList.remove("hide");$("app").classList.add("hide");return c}
@@ -253,23 +294,56 @@ function authScreen(mode){
   if(pw.value.length<6)return er.textContent="Password must be at least 6 characters.";
   if(reg&&n.length<2)return er.textContent="Enter your name.";
   b.disabled=true;
-  try{var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
+  try{
+   var pid=await pidOf(p);
+   if(localMode){
+    var ex=LDB.getLogin(pid);
+    if(reg){
+     if(ex)return er.textContent="This phone number is already registered. Please log in.";
+     var s=rnd(),h=await kdf(pw.value,s);
+     LDB.setLogin(pid,{s:s,h:h,n:n,xp:0});
+     await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});
+     xp=0;enter({pid:pid,h:h,n:n,p:p});
+    }else{
+     if(!ex)return er.textContent="No account found. Please sign up first.";
+     var h2=await kdf(pw.value,ex.s);
+     if(h2!==ex.h)return er.textContent="Wrong password.";
+     xp=ex.xp||0;
+     await pf({n:ex.n,p:p,i:pid,t:Date.now(),xp:xp});
+     enter({pid:pid,h:h2,n:ex.n,p:p});
+    }
+    return;
+   }
+   var d=await DB.doc("logins/"+pid).get();
    if(reg){if(d.exists)return er.textContent="This phone number is already registered. Please log in.";
     var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;enter({pid:pid,h:h,n:n,p:p})}
    else{if(!d.exists)return er.textContent="No account found. Please sign up first.";var D=d.data(),h2=await kdf(pw.value,D.s);
     if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
-  }catch(e){er.textContent="Could not reach the server. Make sure you are signed in to claude.ai."}
+  }catch(e){er.textContent="Could not reach the server."}
   finally{b.disabled=false}
  };
  (reg?[nm,ph,pw,b,sw,er]:[ph,pw,b,sw,er]).forEach(function(n){c.appendChild(n)});
 }
 function enter(s){sess=s;ls("fe_sess",JSON.stringify(s));watch();render()}
-function watch(){if(unS)unS();unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
+function watch(){
+ if(localMode){if(sess&&sess.pid){sus=LDB.isSuspended(sess.pid);}return;}
+ if(unS)unS();
+ unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){});
+}
 function logout(){if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
 $("bout").onclick=logout;
 
 function render(){
  if(owner){showApp();return}
+ if(localMode){
+  cfg=LDB.getCfg()||{};
+  if(cfg.h&&ls("fe_pin")!==cfg.h)return pinScreen();
+  if(!sess)return authScreen("login");
+  sus=LDB.isSuspended(sess.pid);
+  if(sus)return msg("Your account has been suspended by the owner.","Log out");
+  showApp();
+  return;
+ }
  if(!DB)return msg("Please open this page in claude.ai and sign in to use it.");
  if(cfg.h&&ls("fe_pin")!==cfg.h)return pinScreen();
  if(!sess)return authScreen("login");
@@ -281,7 +355,8 @@ function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hi
 // ---- app (all topics unlocked freely)
 function show(id){document.querySelectorAll("#app section").forEach(function(s){s.classList.toggle("hide",s.id!==id)});document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===id)});window.scrollTo({top:0,behavior:"smooth"})}
 function build(){
- [["learn","Learn"],["quiz","Quiz"],["prac","Practice"],["write","Write"],["ask","Ask"]].concat(owner?[["admin","Admin"]]:[]).forEach(function(t){var b=el("button",t[0]==="learn"?"on":"",t[1]);b.dataset.t=t[0];b.onclick=function(){show(t[0]);if(t[0]==="quiz"&&!qo.length)qStart()};$("nav").appendChild(b)});
+ var hasAdmin=owner||localMode;
+ [["learn","Learn"],["quiz","Quiz"],["prac","Practice"],["write","Write"],["ask","Ask"]].concat(hasAdmin?[["admin","Admin"]]:[]).forEach(function(t){var b=el("button",t[0]==="learn"?"on":"",t[1]);b.dataset.t=t[0];b.onclick=function(){show(t[0]);if(t[0]==="quiz"&&!qo.length)qStart()};$("nav").appendChild(b)});
  var L=$("learn");
  T.forEach(function(x,i){var c=el("div","card");c.style.animationDelay=(i*50)+"ms";var dt=el("details"),sm=el("summary",0,"See examples");dt.appendChild(sm);
   x.e.forEach(function(e){var d=el("div","ex",e);mk(d);dt.appendChild(d)});
@@ -291,7 +366,7 @@ function build(){
  newT();$("wnew").onclick=newT;
  $("wchk").onclick=function(){var a=$("wtxt").value.trim();if(a.length<10)return;run("Topic: "+$("wtopic").textContent+"\nStudent paragraph:\n"+a+"\n\nCheck it in detail: 1) marks out of 10, 2) every grammar, spelling and punctuation mistake (what is wrong, the correct form, why), 3) how many simple, compound, complex and compound-complex sentences were used and which is which, 4) structure (topic sentence, supporting sentences, conclusion), 5) a fully corrected paragraph, 6) two tips for next time.",$("wout"),$("wchk"),15)};
  $("achk").onclick=function(){var a=$("atxt").value.trim();if(!a)return;run("Student question: "+a+"\nExplain from the very basics, step by step, with 2 examples and one small practice question at the end.",$("aout"),$("achk"),2)};
- if(owner)adminUI();
+ if(hasAdmin)adminUI();
 }
 var curQ="";
 async function newQ(){var t=T[$("ptopic").value];$("pans").value="";$("pout").classList.add("hide");var q=$("pq");q.classList.remove("hide");q.textContent="Making a new question...";
@@ -323,37 +398,60 @@ $("bai").onclick=function(){
 };
 $("blg").onclick=function(){LANG=LANG==="English"?"Roman Urdu":"English";$("blg").textContent="Explain: "+LANG};
 $("bth").onclick=function(){var r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
-$("bsh").onclick=async function(){var u=cfg.share;if(!u)return toast(owner?"Set the share link in the Admin tab first.":"The owner has not set a share link yet.");
- var t="Learn Functional English (ENG-123) with this free site by Azaz Ali Shah, GDC Chitral: "+u+(cfg.h?"\nAsk Azaz for the access PIN.":"");
+$("bsh").onclick=async function(){var u=cfg.share||location.href;
+ var t="Learn Functional English (ENG-123) with this site by Azaz Ali Shah, GDC Chitral: "+u+(cfg.h?"\nAsk Azaz for the access PIN.":"");
  try{if(navigator.share)await navigator.share({title:"Functional English Master",text:t});else{await navigator.clipboard.writeText(t);toast("Link copied. Paste it in WhatsApp.")}}catch(e){toast("Could not share. Copy the link manually: "+u)}};
 
-// ---- admin (owner only)
+// ---- admin
 var PR=[],SU={};
+function saveCfg(nextCfg){
+ cfg=nextCfg;
+ if(localMode){LDB.setCfg(cfg);return Promise.resolve();}
+ if(DB)return DB.doc("config/main").set(cfg);
+ return Promise.resolve();
+}
 function adminUI(){
- var a=$("admin"),c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
+ var a=$("admin");a.textContent="";var c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
  c.appendChild(el("h3",0,"Access PIN"));c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
- sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
- rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
- var si=el("input");si.placeholder="Paste your artifact share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
- ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
+ sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();await saveCfg({s:s,h:await kdf(pi.value,s),share:cfg.share||""});pi.value="";toast("PIN changed.")};
+ rp.onclick=async function(){await saveCfg({share:cfg.share||""});toast("PIN removed. Anyone with the link can sign up.")};
+ var si=el("input");si.placeholder="Paste your site or share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
+ ss.onclick=async function(){await saveCfg({s:cfg.s,h:cfg.h,share:si.value.trim()});toast("Share link saved.")};
  [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
  var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
  function draw(){lst.textContent="";if(!PR.length)lst.appendChild(el("div","mu","No users yet."));
   PR.forEach(function(d){var D=d.data(),sp2=!!SU[D.i],r=el("div","row"),i=el("div",0,D.n+" | "+D.p+" | "+(D.xp||0)+" XP | last seen "+new Date(D.t||0).toLocaleDateString()+(sp2?" | SUSPENDED":""));
-   var b1=el("button","go sm"+(sp2?"":" dn"),sp2?"Activate":"Suspend");b1.onclick=function(){sp2?DB.doc("suspended/"+D.i).delete():DB.doc("suspended/"+D.i).set({on:true,at:Date.now()})};
+   var b1=el("button","go sm"+(sp2?"":" dn"),sp2?"Activate":"Suspend");
+   b1.onclick=function(){
+    if(localMode){LDB.setSuspended(D.i,!sp2);SU={};LDB.listSuspended().forEach(function(x){if(x.data().on)SU[x.id]=1});draw();return;}
+    sp2?DB.doc("suspended/"+D.i).delete():DB.doc("suspended/"+D.i).set({on:true,at:Date.now()});
+   };
    var w=el("div");w.appendChild(b1);r.appendChild(i);r.appendChild(w);lst.appendChild(r)})}
- if(DB){DB.collection("profiles").onSnapshot(function(s){PR=s.docs;draw()});DB.collection("suspended").onSnapshot(function(s){SU={};s.docs.forEach(function(d){if(d.data().on)SU[d.id]=1});draw()})}
+ if(localMode){
+  PR=LDB.listProfiles();
+  SU={};LDB.listSuspended().forEach(function(x){if(x.data().on)SU[x.id]=1});
+  draw();
+ }else if(DB){
+  DB.collection("profiles").onSnapshot(function(s){PR=s.docs;draw()});
+  DB.collection("suspended").onSnapshot(function(s){SU={};s.docs.forEach(function(d){if(d.data().on)SU[d.id]=1});draw()});
+ }
 }
 
 // ---- boot
 (async function(){
- try{DB=await claude.use("db")}catch(e){}
- try{U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}catch(e){}
- try{S=await claude.use("sample")}catch(e){}
+ try{if(typeof claude!=="undefined"&&claude.use){DB=await claude.use("db")}}catch(e){}
+ try{if(typeof claude!=="undefined"&&claude.use){U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}}catch(e){}
+ try{if(typeof claude!=="undefined"&&claude.use){S=await claude.use("sample")}}catch(e){}
+ localMode=!DB;
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
- if(DB){await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)})}
- if(!owner&&DB&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;watch()}}catch(e){}}
+ if(localMode){
+  cfg=LDB.getCfg()||{};
+  if(sess){var ex=LDB.getLogin(sess.pid);if(!ex||ex.h!==sess.h)sess=null;else{xp=ex.xp||0;watch();}}
+ }else if(DB){
+  await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)});
+  if(!owner&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;watch()}}catch(e){}}
+ }
  render();
 })();
 </script>
