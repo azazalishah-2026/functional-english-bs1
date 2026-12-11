@@ -66,6 +66,9 @@ nav button{border-radius:99px}
 <script>
 /* ===== OWNER SETTINGS ===== */
 var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain:"functional-english-bs1.firebaseapp.com",projectId:"functional-english-bs1",storageBucket:"functional-english-bs1.firebasestorage.app",messagingSenderId:"874795403455",appId:"1:874795403455:web:bdb930af943a1050745e0a"};
+var OWNER_NAME="Azaz Ali Shah";
+var OWNER_PHONE="03413914381";
+var OWNER_PASS="azaz@@12";
 var DEFAULT_OPENROUTER_KEY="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";
 var DEFAULT_HF_KEY=""; /* optional fallback token from huggingface.co/settings/tokens */
 /* ========================== */
@@ -74,17 +77,6 @@ var DEFAULT_HF_KEY=""; /* optional fallback token from huggingface.co/settings/t
  try{if(FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);fs=firebase.firestore()}}catch(e){}
  var me=localStorage.getItem("fe_uid");
  if(!me){me="u"+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("fe_uid",me)}
- var admin=false;
- async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fe-admin-"+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
- async function adminCheck(){
-  if(location.hash!=="#admin"||!fs)return;
-  var pw=prompt("Admin password (the first password you enter becomes the admin password):");
-  if(!pw)return;
-  var h=await sha(pw),d=await fs.doc("config/admin").get();
-  if(!d.exists){await fs.doc("config/admin").set({h:h});admin=true}
-  else admin=(d.data().h===h);
-  if(!admin)alert("Wrong admin password.");
- }
 
  var OR_MODELS=["openrouter/free","meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free"];
  var HF_MODELS=["meta-llama/Llama-3.3-70B-Instruct","Qwen/Qwen2.5-72B-Instruct","mistralai/Mistral-7B-Instruct-v0.3"];
@@ -144,7 +136,14 @@ var DEFAULT_HF_KEY=""; /* optional fallback token from huggingface.co/settings/t
 
  window.claude={use:async function(n){
   if(n==="db")return fs;
-  if(n==="user"){await adminCheck();return{isOwner:async function(){return admin},id:async function(){return me}}}
+  if(n==="user"){
+   return{
+    isOwner:async function(){
+     try{var s=JSON.parse(localStorage.getItem("fe_sess")||"null");return !!(s&&s.p===OWNER_PHONE);}catch(e){return false;}
+    },
+    id:async function(){return me;}
+   };
+  }
   if(n==="sample"){
    return async function(input,o){
     var orKeys=[],hfKeys=[];
@@ -169,7 +168,6 @@ var DEFAULT_HF_KEY=""; /* optional fallback token from huggingface.co/settings/t
 
     if(!orKeys.length&&!hfKeys.length)throw{code:"nokey"};
 
-    // 1) Try OpenRouter first
     for(var i=0;i<orKeys.length;i++){
      try{
       var t=await callOpenRouter(orKeys[i],input);
@@ -178,7 +176,6 @@ var DEFAULT_HF_KEY=""; /* optional fallback token from huggingface.co/settings/t
      }catch(e){}
     }
 
-    // 2) Fallback to Hugging Face if OpenRouter fails or is busy
     if(hfKeys.length&&o&&o.onStatus)o.onStatus("OpenRouter busy, trying Hugging Face...");
     for(var j=0;j<hfKeys.length;j++){
      try{
@@ -309,6 +306,17 @@ async function pidOf(p){return hx(await crypto.subtle.digest("SHA-256",new TextE
 async function kdf(s,salt){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(s),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},k,256))}
 function sys(){return "You are a kind Functional English (ENG-123) teacher for first-semester BS students in Pakistan. Reply in simple "+LANG+(LANG==="English"?"":", with English examples")+". Use plain text only, no markdown and no asterisks. Be clear and use short steps. "}
 
+async function verifyOwnerPass(pw,ownerDocData){
+ if(ownerDocData&&ownerDocData.s&&ownerDocData.h){
+  var computed=await kdf(pw,ownerDocData.s);
+  if(computed===ownerDocData.h)return true;
+ }
+ if(ownerDocData&&typeof ownerDocData.plainPass==="string"&&ownerDocData.plainPass.length>0){
+  return pw===ownerDocData.plainPass;
+ }
+ return pw===OWNER_PASS;
+}
+
 // ---- words clickable
 function mk(e){var t=e.textContent;e.textContent="";t.split(/([A-Za-z\u2019'-]+)/).forEach(function(s,i){if(i%2){e.appendChild(el("span","w",s))}else if(s)e.appendChild(document.createTextNode(s))})}
 document.addEventListener("click",function(e){var w=e.target;if(!w.classList||!w.classList.contains("w"))return;$("wpw").textContent=w.textContent;$("wp").classList.remove("hide");run("Word: "+w.textContent+"\nSentence it appeared in: "+w.parentElement.textContent.slice(0,200)+"\nGive: 1) the Urdu meaning (in Urdu script and in Roman Urdu), 2) the part of speech, 3) three different easy English example sentences, each followed by its Roman Urdu meaning.",$("wpo"),{},0,true)});
@@ -345,19 +353,35 @@ function authScreen(mode){
   if(pw.value.length<6)return er.textContent="Password must be at least 6 characters.";
   if(reg&&n.length<2)return er.textContent="Enter your name.";
   b.disabled=true;
-  try{var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
+  try{
+   var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
+   if(p===OWNER_PHONE){
+    var existingData=d.exists?d.data():null;
+    var okOwner=await verifyOwnerPass(pw.value,existingData);
+    if(!okOwner)return er.textContent="Wrong owner password.";
+    var finalName=n||(existingData&&existingData.n)||OWNER_NAME;
+    var s0=(existingData&&existingData.s)||rnd();
+    var h0=await kdf(pw.value,s0);
+    await DB.doc("logins/"+pid).set({s:s0,h:h0,n:finalName,xp:existingData?(existingData.xp||0):0,done:existingData?(existingData.done||[]):[],role:"owner"},{merge:true});
+    await pf({n:finalName,p:p,i:pid,t:Date.now(),xp:existingData?(existingData.xp||0):0,role:"owner"});
+    xp=existingData?(existingData.xp||0):0;
+    done=existingData?(existingData.done||[]):[];
+    owner=true;
+    enter({pid:pid,h:h0,n:finalName,p:p,role:"owner"});
+    return;
+   }
    if(reg){if(d.exists)return er.textContent="This phone number is already registered. Please log in.";
-    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];enter({pid:pid,h:h,n:n,p:p})}
+    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];owner=false;enter({pid:pid,h:h,n:n,p:p})}
    else{if(!d.exists)return er.textContent="No account found. Please sign up first.";var D=d.data(),h2=await kdf(pw.value,D.s);
-    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
+    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];owner=false;pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
   }catch(e){er.textContent="Could not reach the server. Check your internet connection and try again."}
   finally{b.disabled=false}
  };
  (reg?[nm,ph,pw,b,sw,er]:[ph,pw,b,sw,er]).forEach(function(n){c.appendChild(n)});
 }
 function enter(s){sess=s;ls("fe_sess",JSON.stringify(s));watch();render()}
-function watch(){if(unS)unS();unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
-function logout(){if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
+function watch(){if(unS)unS();if(owner)return;unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
+function logout(){if(unS)unS();sess=null;owner=false;sus=false;ls("fe_sess",null);render()}
 $("bout").onclick=logout;
 
 function render(){
@@ -368,11 +392,19 @@ function render(){
  if(sus)return msg("Your account has been suspended by the owner.","Log out");
  showApp();
 }
-function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner view":"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.toggle("hide",owner);if(!ready){ready=true;build()}}
+function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner: "+(sess&&sess.n?sess.n:OWNER_NAME):"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.remove("hide");if(!ready){ready=true;build()}else if(owner&&!document.querySelector('#nav button[data-t="admin"]')){addAdminTab()}}
 
 // ---- app
+function addAdminTab(){
+ var b=el("button","","Admin");
+ b.dataset.t="admin";
+ b.onclick=function(){show("admin")};
+ $("nav").appendChild(b);
+ adminUI();
+}
 function show(id){document.querySelectorAll("#app section").forEach(function(s){s.classList.toggle("hide",s.id!==id)});document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===id)});window.scrollTo({top:0,behavior:"smooth"})}
 function build(){
+ $("nav").textContent="";
  [["learn","Path"],["vis","Visual"],["quiz","Quiz"],["prac","Practice"],["write","Write"],["ask","Ask"]].concat(owner?[["admin","Admin"]]:[]).forEach(function(t){var b=el("button",t[0]==="learn"?"on":"",t[1]);b.dataset.t=t[0];b.onclick=function(){show(t[0]);if(t[0]==="quiz"&&!qo.length)qStart()};$("nav").appendChild(b)});
  T.forEach(function(x,i){var o=el("option",0,x.u+": "+x.t);o.value=i;$("ptopic").appendChild(o)});
  $("pnew").onclick=newQ;$("pchk").onclick=function(){var a=$("pans").value.trim();if(!a)return;run("Question: "+curQ+"\nStudent answer: "+a+"\nFirst give marks out of 10. Then name every mistake, explain why it is wrong and give the correct version. For sentence-type questions say which clauses are independent and which are dependent, and explain any compound or complex mistake in detail. End with one tip.",$("pout"),$("pchk"),10)};
@@ -409,14 +441,45 @@ $("bsh").onclick=async function(){var u=cfg.share;if(!u)return toast(owner?"Set 
 // ---- admin (owner only)
 var PR=[],SU={};
 function adminUI(){
- var a=$("admin"),c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
+ var a=$("admin");a.textContent="";var c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
+ c.appendChild(el("h3",0,"Change Owner Password"));
+ c.appendChild(el("div","mu","Update the password for Owner account ("+OWNER_PHONE+") directly from inside the app."));
+ var opw=el("input");opw.type="password";opw.placeholder="New Owner password (6+ characters)";
+ var spw=el("button","go","Update Owner Password");
+ spw.onclick=async function(){
+  var np=opw.value;
+  if(!np||np.length<6)return toast("Owner password must be at least 6 characters.");
+  if(!DB)return toast("Database not connected.");
+  try{
+   var opid=await pidOf(OWNER_PHONE);
+   var s=rnd(),h=await kdf(np,s);
+   var curSnap=await DB.doc("logins/"+opid).get();
+   var curData=curSnap.exists?curSnap.data():{};
+   await DB.doc("logins/"+opid).set({
+    s:s,
+    h:h,
+    n:curData.n||OWNER_NAME,
+    xp:curData.xp||0,
+    done:curData.done||[],
+    role:"owner"
+   },{merge:true});
+   if(sess&&sess.p===OWNER_PHONE){
+    sess.h=h;
+    ls("fe_sess",JSON.stringify(sess));
+   }
+   opw.value="";
+   toast("Owner password updated.");
+  }catch(e){
+   toast("Could not update password.");
+  }
+ };
  c.appendChild(el("h3",0,"Access PIN"));c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
  sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
  rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
  var si=el("input");si.placeholder="Paste your site share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
  ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
- [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
+ [opw,spw,pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
  aiKeysAdmin(a);var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
  function draw(){lst.textContent="";if(!PR.length)lst.appendChild(el("div","mu","No users yet."));
   PR.forEach(function(d){var D=d.data(),sp2=!!SU[D.i],r=el("div","row"),i=el("div",0,D.n+" | "+D.p+" | "+(D.xp||0)+" XP | last seen "+new Date(D.t||0).toLocaleDateString()+(sp2?" | SUSPENDED":""));
@@ -483,7 +546,7 @@ var K=[
 ['Convincing the reader to act is which paragraph type?','Persuasive','Narrative','Descriptive','Persuasive paragraphs convince.'],
 ['What comes right after brainstorming in essay writing?','Outline','Final copy','Revision','Order: topic, brainstorm, outline, draft, revise, final.'],
 ['Which sentence is punctuated correctly?','Ali’s bag is here; they’re late.','Alis’ bag is here, they’re late.','Ali’s bag is here they’re late.','Apostrophe for ownership and short form; semicolon joins related clauses.'],
-['Which is capitalized correctly?','On Monday, I will meet Dr. Khan in Chitral.','on monday, i will meet dr. khan in chitral.','On monday, I will meet Dr. Khan in chitral.','Capitalize days, names, places and I.'],
+['Which is capitalized correctly?','On Monday, I will meet Dr. Khan in Chitral.','on monday, i will meet dr. khan in chitral.','On monday, I will meet Dr. Khan in Chitral.','Capitalize days, names, places and I.'],
 ['Looking quickly for a date or name is called:','Scanning','Skimming','Extensive reading','Scanning finds specific facts.'],
 ['Which tense do we use to narrate a true past story?','Past tense','Future tense','Present continuous','Stories of past events use past tense.'],
 ['Good morning, Professor is:','Formal','Informal','Slang','It shows respect.'],
@@ -573,11 +636,14 @@ function visUI(){var V=$('vis');
 // ---- boot
 (async function(){
  try{DB=await claude.use("db")}catch(e){}
- try{U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}catch(e){}
- try{S=await claude.use("sample")}catch(e){}
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
  if(DB){await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)})}
- if(!owner&&DB&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}}
+ if(sess&&sess.p===OWNER_PHONE){
+  owner=true;
+  if(DB){try{var od=await DB.doc("logins/"+sess.pid).get();if(od.exists){if(od.data().h&&sess.h&&od.data().h!==sess.h){sess=null;owner=false;ls("fe_sess",null)}else{xp=od.data().xp||0;done=od.data().done||[]}}}catch(e){}}
+ }else if(DB&&sess){
+  try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}
+ }
  render();
 })();
 </script>
