@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Functional English Master</title>
+<meta name="claude:search" content="Functional English (ENG-123) learning app in English. Step-by-step learning path where topics unlock in order, each with definition, examples, listening and a check, animated visual lessons, quick quiz, AI practice questions and a paragraph checker. Has an access PIN, phone and password login, and an owner panel. Made by a student of GDC Chitral.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6577;--ac:#4f46e5;--ac2:#0ea5e9;--bd:#e3e6ef;--ok:#16a34a;--bad:#dc2626;--dep:#f59e0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -59,132 +60,152 @@ nav button{border-radius:99px}
 .vz.i{background:#bae6fd}.vz.d{background:#fcd34d}.vz.k{background:#e5e7eb}.vz.c0{background:#c7d2fe}.vz.c1{background:#fbcfe8}.vz.c2{background:#bbf7d0}.vz.c3{background:#fde68a}.vz.c4{background:#fecaca}
 @keyframes vzin{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
 .pbar{height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin:8px 0}.pfill{height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .8s}
-.path{cursor:pointer;padding:12px 14px}
+.path{cursor:pointer;padding:12px 14px}.path.lock{opacity:.55}
+.slotBox{border:1px solid var(--bd);background:var(--bg);border-radius:12px;padding:10px;margin-top:10px}
+.slotTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.slotRow{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.slotRow input{flex:1;min-width:200px;margin-top:0}
+.badgeOk{color:var(--ok);font-size:.78rem;font-weight:700}
+.badgeOff{color:var(--mu);font-size:.78rem}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-/* ===== OWNER SETTINGS ===== */
+/* ===== OWNER SETTINGS: paste your values here ===== */
 var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain:"functional-english-bs1.firebaseapp.com",projectId:"functional-english-bs1",storageBucket:"functional-english-bs1.firebasestorage.app",messagingSenderId:"874795403455",appId:"1:874795403455:web:bdb930af943a1050745e0a"};
-var OWNER_NAME="Azaz Ali Shah";
-var OWNER_PHONE="03413914381";
-var OWNER_PASS="azaz@@12";
-var DEFAULT_OPENROUTER_KEY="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";
-var DEFAULT_HF_KEY=""; /* optional fallback token from huggingface.co/settings/tokens */
-/* ========================== */
+var GEMINI_KEY=""; /* optional free key from aistudio.google.com; leave empty to switch AI off */
+/* ================================================= */
+
+var AI_SLOTS=[
+ {id:"claude",label:"Claude",url:"https://console.anthropic.com/settings/keys",type:"claude",defaultModel:"claude-3-5-haiku-latest"},
+ {id:"gemini",label:"Gemini",url:"https://aistudio.google.com/apikey",type:"gemini",defaultModel:"gemini-2.5-flash"},
+ {id:"openrouter",label:"OpenRouter",url:"https://openrouter.ai/keys",type:"openai",endpoint:"https://openrouter.ai/api/v1/chat/completions",defaultModel:"openrouter/free"},
+ {id:"groq",label:"Groq",url:"https://console.groq.com/keys",type:"openai",endpoint:"https://api.groq.com/openai/v1/chat/completions",defaultModel:"llama-3.3-70b-versatile"},
+ {id:"mistral",label:"Mistral",url:"https://console.mistral.ai/api-keys/",type:"openai",endpoint:"https://api.mistral.ai/v1/chat/completions",defaultModel:"mistral-small-latest"},
+ {id:"deepseek",label:"DeepSeek",url:"https://platform.deepseek.com/api_keys",type:"openai",endpoint:"https://api.deepseek.com/chat/completions",defaultModel:"deepseek-chat"},
+ {id:"cohere",label:"Cohere",url:"https://dashboard.cohere.com/api-keys",type:"openai",endpoint:"https://api.cohere.ai/compatibility/v1/chat/completions",defaultModel:"command-r-plus"},
+ {id:"together",label:"Together AI",url:"https://api.together.xyz/settings/api-keys",type:"openai",endpoint:"https://api.together.xyz/v1/chat/completions",defaultModel:"meta-llama/Llama-3.3-70B-Instruct-Turbo"},
+ {id:"xai",label:"Grok (xAI)",url:"https://console.x.ai/",type:"openai",endpoint:"https://api.x.ai/v1/chat/completions",defaultModel:"grok-2-latest"},
+ {id:"huggingface",label:"Hugging Face",url:"https://huggingface.co/settings/tokens",type:"openai",endpoint:"https://router.huggingface.co/v1/chat/completions",defaultModel:"meta-llama/Llama-3.3-70B-Instruct"}
+];
+
 (function(){
  var fs=null;
  try{if(FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);fs=firebase.firestore()}}catch(e){}
  var me=localStorage.getItem("fe_uid");
  if(!me){me="u"+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("fe_uid",me)}
-
- var OR_MODELS=["openrouter/free","meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free"];
- var HF_MODELS=["meta-llama/Llama-3.3-70B-Instruct","Qwen/Qwen2.5-72B-Instruct","mistralai/Mistral-7B-Instruct-v0.3"];
-
- async function callOpenRouter(key,input){
-  var last=0;
-  for(var i=0;i<OR_MODELS.length;i++){
-   try{
-    var r=await fetch("https://openrouter.ai/api/v1/chat/completions",{
-     method:"POST",
-     headers:{
-      "Content-Type":"application/json",
-      "Authorization":"Bearer "+key.trim(),
-      "HTTP-Referer":location.origin||"https://localhost",
-      "X-Title":"Functional English Master"
-     },
-     body:JSON.stringify({model:OR_MODELS[i],messages:[{role:"user",content:input}]})
-    });
-    if(r.ok){
-     var j=await r.json();
-     var t=(((j.candidates||j.choices||[])[0]||{}).message||{}).content||"";
-     if(t&&t.trim())return t.trim();
-    }
-    last=r.status;
-   }catch(e){last=0}
-  }
-  throw{code:"http",status:last||"or_failed"};
+ var admin=false;
+ async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fe-admin-"+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
+ async function adminCheck(){
+  if(location.hash!=="#admin"||!fs)return;
+  var pw=prompt("Admin password (the first password you enter becomes the admin password):");
+  if(!pw)return;
+  var h=await sha(pw),d=await fs.doc("config/admin").get();
+  if(!d.exists){await fs.doc("config/admin").set({h:h});admin=true}
+  else admin=(d.data().h===h);
+  if(!admin)alert("Wrong admin password.");
  }
 
- async function callHuggingFace(key,input){
+ var GEM_MODELS=["gemini-flash-latest","gemini-3.5-flash","gemini-2.5-flash"];
+ async function gem(key,input){
   var last=0;
-  for(var i=0;i<HF_MODELS.length;i++){
-   try{
-    var r=await fetch("https://router.huggingface.co/v1/chat/completions",{
-     method:"POST",
-     headers:{
-      "Content-Type":"application/json",
-      "Authorization":"Bearer "+key.trim()
-     },
-     body:JSON.stringify({model:HF_MODELS[i],messages:[{role:"user",content:input}]})
-    });
-    if(r.ok){
-     var j=await r.json();
-     var t=(((j.choices||[])[0]||{}).message||{}).content||"";
-     if(t&&t.trim())return t.trim();
-    }
-    last=r.status;
-   }catch(e){last=0}
+  for(var i=0;i<GEM_MODELS.length;i++){
+   var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEM_MODELS[i]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key.trim()},body:JSON.stringify({contents:[{parts:[{text:input}]}]})});
+   if(r.ok){var j=await r.json();var out=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||""}).join("");if(out&&out.trim())return out.trim()}
+   last=r.status;if(r.status!==404&&r.status!==400&&r.status!==403)break;
   }
-  throw{code:"http",status:last||"hf_failed"};
+  throw{code:"http",status:last};
  }
 
- window.feTestKey=async function(provider,key,input){
-  if(provider==="hf")return await callHuggingFace(key,input);
-  return await callOpenRouter(key,input);
- };
+ async function callClaude(key,input){
+  var r=await fetch("https://api.anthropic.com/v1/messages",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "x-api-key":key.trim(),
+    "anthropic-version":"2023-06-01",
+    "anthropic-dangerous-direct-browser-access":"true"
+   },
+   body:JSON.stringify({model:"claude-3-5-haiku-latest",max_tokens:1024,messages:[{role:"user",content:input}]})
+  });
+  if(r.ok){
+   var j=await r.json();
+   var out=(j.content||[]).map(function(c){return c.text||""}).join("");
+   if(out&&out.trim())return out.trim();
+  }
+  throw{code:"http",status:r.status};
+ }
+
+ async function callOpenAICompat(slot,key,input){
+  var r=await fetch(slot.endpoint,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+key.trim()
+   },
+   body:JSON.stringify({model:slot.defaultModel,messages:[{role:"user",content:input}]})
+  });
+  if(r.ok){
+   var j=await r.json();
+   var out=(((j.choices||[])[0]||{}).message||{}).content||"";
+   if(out&&out.trim())return out.trim();
+  }
+  throw{code:"http",status:r.status};
+ }
+
+ async function runSlot(slotOrId,key,input){
+  var slot=typeof slotOrId==="string"?AI_SLOTS.find(function(s){return s.id===slotOrId}):slotOrId;
+  if(!slot||!key||!key.trim())throw{code:"nokey"};
+  if(slot.type==="gemini")return await gem(key,input);
+  if(slot.type==="claude")return await callClaude(key,input);
+  return await callOpenAICompat(slot,key,input);
+ }
+
+ window.feGem=gem;
+ window.feRunSlot=runSlot;
+ window.feSlots=AI_SLOTS;
 
  window.claude={use:async function(n){
   if(n==="db")return fs;
-  if(n==="user"){
-   return{
-    isOwner:async function(){
-     try{var s=JSON.parse(localStorage.getItem("fe_sess")||"null");return !!(s&&s.p===OWNER_PHONE);}catch(e){return false;}
-    },
-    id:async function(){return me;}
-   };
-  }
+  if(n==="user"){await adminCheck();return{isOwner:async function(){return admin},id:async function(){return me}}}
   if(n==="sample"){
    return async function(input,o){
-    var orKeys=[],hfKeys=[];
-    var myOr=(localStorage.getItem("fe_mykey")||"").trim();
-    var myHf=(localStorage.getItem("fe_hfkey")||"").trim();
-    if(myOr)orKeys.push(myOr);
-    if(myHf)hfKeys.push(myHf);
-
+    var working=[];
     try{
      if(fs){
       var d=await fs.doc("config/ai").get();
       if(d.exists){
        var data=d.data()||{};
-       (data.keys||[]).forEach(function(k){k=(k||"").trim();if(!k)return;if(k.indexOf("hf_")===0){if(hfKeys.indexOf(k)<0)hfKeys.push(k)}else{if(orKeys.indexOf(k)<0)orKeys.push(k)}});
-       (data.hfKeys||[]).forEach(function(k){k=(k||"").trim();if(k&&hfKeys.indexOf(k)<0)hfKeys.push(k)});
+       var wMap=data.working||{};
+       var sMap=data.slots||{};
+       AI_SLOTS.forEach(function(sl){
+        var k=(sMap[sl.id]||"").trim();
+        if(k&&wMap[sl.id]===true)working.push({slot:sl,key:k});
+       });
+       if(!working.length&&(data.keys||[]).length){
+        (data.keys||[]).forEach(function(k,idx){
+         k=(k||"").trim();
+         if(k)working.push({slot:AI_SLOTS[idx]||AI_SLOTS[1],key:k});
+        });
+       }
       }
      }
     }catch(e){}
 
-    if(DEFAULT_OPENROUTER_KEY&&orKeys.indexOf(DEFAULT_OPENROUTER_KEY.trim())<0)orKeys.push(DEFAULT_OPENROUTER_KEY.trim());
-    if(DEFAULT_HF_KEY&&hfKeys.indexOf(DEFAULT_HF_KEY.trim())<0)hfKeys.push(DEFAULT_HF_KEY.trim());
+    if(!working.length&&GEMINI_KEY){
+     working.push({slot:AI_SLOTS[1],key:GEMINI_KEY.trim()});
+    }
 
-    if(!orKeys.length&&!hfKeys.length)throw{code:"nokey"};
+    if(!working.length)throw{code:"nokey"};
 
-    for(var i=0;i<orKeys.length;i++){
+    for(var i=0;i<working.length;i++){
      try{
-      var t=await callOpenRouter(orKeys[i],input);
+      var t=await runSlot(working[i].slot,working[i].key,input);
       if(o&&o.onText)o.onText({text:t});
       return{text:t};
      }catch(e){}
     }
-
-    if(hfKeys.length&&o&&o.onStatus)o.onStatus("OpenRouter busy, trying Hugging Face...");
-    for(var j=0;j<hfKeys.length;j++){
-     try{
-      var t2=await callHuggingFace(hfKeys[j],input);
-      if(o&&o.onText)o.onText({text:t2});
-      return{text:t2};
-     }catch(e){}
-    }
-
     throw{code:"error"};
    };
   }
@@ -296,6 +317,7 @@ Q.push(
 var WT=["My daily routine","Why education is important","My favourite sport","A day at GDC Chitral","The importance of time","My best friend","Mobile phones: good or bad?","Beauty of Chitral","How I will use computer science","A memorable event of my life","Importance of honesty","My future goals"];
 
 var $=function(i){return document.getElementById(i)},S=null,DB=null,U=null,owner=false,cfg={},sess=null,sus=false,LANG="English",xp=0,unS=null,ready=false,uid="";
+var PDF_TOPICS=[];
 function pf(D){if(!DB||!uid)return Promise.resolve();return DB.doc("profiles/"+uid).set(D).catch(function(){})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add("hide")},2600)}
@@ -304,17 +326,12 @@ function hx(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toS
 function rnd(){return hx(crypto.getRandomValues(new Uint8Array(12)))}
 async function pidOf(p){return hx(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fe-"+p))).slice(0,24)}
 async function kdf(s,salt){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(s),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:100000},k,256))}
-function sys(){return "You are a kind Functional English (ENG-123) teacher for first-semester BS students in Pakistan. Reply in simple "+LANG+(LANG==="English"?"":", with English examples")+". Use plain text only, no markdown and no asterisks. Be clear and use short steps. "}
-
-async function verifyOwnerPass(pw,ownerDocData){
- if(ownerDocData&&ownerDocData.s&&ownerDocData.h){
-  var computed=await kdf(pw,ownerDocData.s);
-  if(computed===ownerDocData.h)return true;
+function sys(){
+ var pdfCtx="";
+ if(PDF_TOPICS.length){
+  pdfCtx=" Uploaded PDF study notes available:\n"+PDF_TOPICS.map(function(p){return "- "+p.t+": "+(p.d||"").slice(0,500)}).join("\n")+"\n";
  }
- if(ownerDocData&&typeof ownerDocData.plainPass==="string"&&ownerDocData.plainPass.length>0){
-  return pw===ownerDocData.plainPass;
- }
- return pw===OWNER_PASS;
+ return "You are a kind Functional English (ENG-123) teacher for first-semester BS students in Pakistan. Reply in simple "+LANG+(LANG==="English"?"":", with English examples")+". Use plain text only, no markdown and no asterisks. Be clear and use short steps. "+pdfCtx
 }
 
 // ---- words clickable
@@ -327,8 +344,8 @@ async function run(p,out,btn,gain,urdu){
  out.classList.remove("hide");
  if(!S){out.textContent="The AI helper is switched off on this website. Lessons, visuals and quizzes still work.";return}
  btn.disabled=true;out.textContent="Thinking...";
- try{var r=await S((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p,{cache:false,onText:function(x){out.textContent=x.text},onStatus:function(m){out.textContent=m}});out.textContent=r.text;mk(out);if(gain)addXp(gain);return r.text}
- catch(e){out.textContent=e&&e.code==="nokey"?"AI is not switched on yet. Tap the AI Key button at the top, get a free key and paste it there.":"OpenRouter and Hugging Face are busy or need valid keys. Please try again in a moment, or tap AI Key to update your key."}
+ try{var r=await S((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p,{cache:false,onText:function(x){out.textContent=x.text}});out.textContent=r.text;mk(out);if(gain)addXp(gain);return r.text}
+ catch(e){out.textContent=e&&e.code==="nokey"?"No working AI key is active yet. Tap AI Key at the top, add and test a key (only working keys are used across all accounts).":"The active AI key is busy or its limit is reached. Please try again in a moment, or tap AI Key to test/update a working key."}
  finally{btn.disabled=false}
 }
 function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return;DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp})}
@@ -353,35 +370,19 @@ function authScreen(mode){
   if(pw.value.length<6)return er.textContent="Password must be at least 6 characters.";
   if(reg&&n.length<2)return er.textContent="Enter your name.";
   b.disabled=true;
-  try{
-   var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
-   if(p===OWNER_PHONE){
-    var existingData=d.exists?d.data():null;
-    var okOwner=await verifyOwnerPass(pw.value,existingData);
-    if(!okOwner)return er.textContent="Wrong owner password.";
-    var finalName=n||(existingData&&existingData.n)||OWNER_NAME;
-    var s0=(existingData&&existingData.s)||rnd();
-    var h0=await kdf(pw.value,s0);
-    await DB.doc("logins/"+pid).set({s:s0,h:h0,n:finalName,xp:existingData?(existingData.xp||0):0,done:existingData?(existingData.done||[]):[],role:"owner"},{merge:true});
-    await pf({n:finalName,p:p,i:pid,t:Date.now(),xp:existingData?(existingData.xp||0):0,role:"owner"});
-    xp=existingData?(existingData.xp||0):0;
-    done=existingData?(existingData.done||[]):[];
-    owner=true;
-    enter({pid:pid,h:h0,n:finalName,p:p,role:"owner"});
-    return;
-   }
+  try{var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
    if(reg){if(d.exists)return er.textContent="This phone number is already registered. Please log in.";
-    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];owner=false;enter({pid:pid,h:h,n:n,p:p})}
+    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];enter({pid:pid,h:h,n:n,p:p})}
    else{if(!d.exists)return er.textContent="No account found. Please sign up first.";var D=d.data(),h2=await kdf(pw.value,D.s);
-    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];owner=false;pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
+    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
   }catch(e){er.textContent="Could not reach the server. Check your internet connection and try again."}
   finally{b.disabled=false}
  };
  (reg?[nm,ph,pw,b,sw,er]:[ph,pw,b,sw,er]).forEach(function(n){c.appendChild(n)});
 }
 function enter(s){sess=s;ls("fe_sess",JSON.stringify(s));watch();render()}
-function watch(){if(unS)unS();if(owner)return;unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
-function logout(){if(unS)unS();sess=null;owner=false;sus=false;ls("fe_sess",null);render()}
+function watch(){if(unS)unS();unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
+function logout(){if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
 $("bout").onclick=logout;
 
 function render(){
@@ -392,30 +393,32 @@ function render(){
  if(sus)return msg("Your account has been suspended by the owner.","Log out");
  showApp();
 }
-function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner: "+(sess&&sess.n?sess.n:OWNER_NAME):"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.remove("hide");if(!ready){ready=true;build()}else if(owner&&!document.querySelector('#nav button[data-t="admin"]')){addAdminTab()}}
+function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner view":"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.toggle("hide",owner);if(!ready){ready=true;build()}else{refreshTopicsUI()}}
 
 // ---- app
-function addAdminTab(){
- var b=el("button","","Admin");
- b.dataset.t="admin";
- b.onclick=function(){show("admin")};
- $("nav").appendChild(b);
- adminUI();
-}
 function show(id){document.querySelectorAll("#app section").forEach(function(s){s.classList.toggle("hide",s.id!==id)});document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===id)});window.scrollTo({top:0,behavior:"smooth"})}
+function refreshTopicsUI(){
+ var L=$("learn"),pt=$("ptopic");
+ if(!L||!pt)return;
+ var prevVal=pt.value;
+ pt.textContent="";
+ T.forEach(function(x,i){var o=el("option",0,x.u+": "+x.t);o.value=i;pt.appendChild(o)});
+ if(prevVal!==""&&pt.querySelector('option[value="'+prevVal+'"]'))pt.value=prevVal;
+ pathUI();
+}
 function build(){
  $("nav").textContent="";
  [["learn","Path"],["vis","Visual"],["quiz","Quiz"],["prac","Practice"],["write","Write"],["ask","Ask"]].concat(owner?[["admin","Admin"]]:[]).forEach(function(t){var b=el("button",t[0]==="learn"?"on":"",t[1]);b.dataset.t=t[0];b.onclick=function(){show(t[0]);if(t[0]==="quiz"&&!qo.length)qStart()};$("nav").appendChild(b)});
- T.forEach(function(x,i){var o=el("option",0,x.u+": "+x.t);o.value=i;$("ptopic").appendChild(o)});
+ refreshTopicsUI();
  $("pnew").onclick=newQ;$("pchk").onclick=function(){var a=$("pans").value.trim();if(!a)return;run("Question: "+curQ+"\nStudent answer: "+a+"\nFirst give marks out of 10. Then name every mistake, explain why it is wrong and give the correct version. For sentence-type questions say which clauses are independent and which are dependent, and explain any compound or complex mistake in detail. End with one tip.",$("pout"),$("pchk"),10)};
  newT();$("wnew").onclick=newT;
  $("wchk").onclick=function(){var a=$("wtxt").value.trim();if(a.length<10)return;run("Topic: "+$("wtopic").textContent+"\nStudent paragraph:\n"+a+"\n\nCheck it in detail: 1) marks out of 10, 2) every grammar, spelling and punctuation mistake (what is wrong, the correct form, why), 3) how many simple, compound, complex and compound-complex sentences were used and which is which, 4) structure (topic sentence, supporting sentences, conclusion), 5) a fully corrected paragraph, 6) two tips for next time.",$("wout"),$("wchk"),15)};
  $("achk").onclick=function(){var a=$("atxt").value.trim();if(!a)return;run("Student question: "+a+"\nExplain from the very basics, step by step, with 2 examples and one small practice question at the end.",$("aout"),$("achk"),2)};
- pathUI();visUI();if(owner)adminUI();
+ visUI();if(owner)adminUI();
 }
 var curQ="";
 async function newQ(){var t=T[$("ptopic").value];$("pans").value="";$("pout").classList.add("hide");var q=$("pq");q.classList.remove("hide");q.textContent="Making a new question...";
- var x=await run("Topic: "+t.t+". Write exactly ONE new, slightly challenging question the student can answer in writing (for example: write a sentence, correct a mistake, or write a request). Variation number "+Math.floor(Math.random()*100000)+". Write only the question, not the answer.",q,$("pnew"),0);
+ var x=await run("Topic: "+t.t+(t.d?"\nNotes: "+t.d.slice(0,400):"")+". Write exactly ONE new, slightly challenging question the student can answer in writing (for example: write a sentence, correct a mistake, or write a request). Variation number "+Math.floor(Math.random()*100000)+". Write only the question, not the answer.",q,$("pnew"),0);
  if(x){curQ=x;$("pans").classList.remove("hide");$("pchk").classList.remove("hide")}}
 function newT(){$("wtopic").textContent="Topic: "+WT[Math.floor(Math.random()*WT.length)];mk($("wtopic"));$("wout").classList.add("hide")}
 
@@ -438,49 +441,320 @@ $("bsh").onclick=async function(){var u=cfg.share;if(!u)return toast(owner?"Set 
  var t="Learn Functional English (ENG-123) with this free site by Azaz Ali Shah, GDC Chitral: "+u+(cfg.h?"\nAsk Azaz for the access PIN.":"");
  try{if(navigator.share)await navigator.share({title:"Functional English Master",text:t});else{await navigator.clipboard.writeText(t);toast("Link copied. Paste it in WhatsApp.")}}catch(e){toast("Could not share. Copy the link manually: "+u)}};
 
+// ---- shared AI keys across all accounts (10 slots: Claude, Gemini + 8 more; only working keys run)
+function buildSlotEditor(container, onSaved){
+ var inputs={}, badges={};
+ AI_SLOTS.forEach(function(sl, idx){
+  var box=el("div","slotBox");
+  var top=el("div","slotTop");
+  var title=el("b",0,(idx+1)+". "+sl.label);
+  var stBadge=el("span","badgeOff","Not tested");
+  badges[sl.id]=stBadge;
+  var getBtn=el("button","go alt sm","Get "+sl.label+" Key");
+  getBtn.onclick=function(){window.open(sl.url,"_blank","noopener")};
+  var right=el("div");
+  right.style.cssText="display:flex;gap:8px;align-items:center";
+  right.appendChild(stBadge);
+  right.appendChild(getBtn);
+  top.appendChild(title);
+  top.appendChild(right);
+
+  var row=el("div","slotRow");
+  var inp=el("input");
+  inp.placeholder="Paste "+sl.label+" API key...";
+  inputs[sl.id]=inp;
+  row.appendChild(inp);
+  box.appendChild(top);
+  box.appendChild(row);
+  container.appendChild(box);
+ });
+
+ var sv=el("button","go","Save & Test Keys (Applies to All Accounts)"), cl=el("button","go alt","Clear All Keys"), out=el("div","out hide");
+ container.appendChild(sv);
+ container.appendChild(cl);
+ container.appendChild(out);
+
+ async function syncFromDb(){
+  if(!DB)return;
+  try{
+   var d=await DB.doc("config/ai").get();
+   if(d.exists){
+    var data=d.data()||{};
+    var sMap=data.slots||{};
+    var wMap=data.working||{};
+    AI_SLOTS.forEach(function(sl){
+     if(document.activeElement!==inputs[sl.id]){
+      inputs[sl.id].value=sMap[sl.id]||"";
+     }
+     if(wMap[sl.id]===true){
+      badges[sl.id].className="badgeOk";
+      badges[sl.id].textContent="Working (Active)";
+     }else if((sMap[sl.id]||"").trim()){
+      badges[sl.id].className="badgeOff";
+      badges[sl.id].textContent="Saved (Needs valid test)";
+     }else{
+      badges[sl.id].className="badgeOff";
+      badges[sl.id].textContent="Empty";
+     }
+    });
+   }
+  }catch(e){}
+ }
+
+ syncFromDb();
+ if(DB){
+  DB.doc("config/ai").onSnapshot(function(d){
+   if(!d.exists)return;
+   var data=d.data()||{};
+   var sMap=data.slots||{};
+   var wMap=data.working||{};
+   AI_SLOTS.forEach(function(sl){
+    if(document.activeElement!==inputs[sl.id])inputs[sl.id].value=sMap[sl.id]||"";
+    if(wMap[sl.id]===true){badges[sl.id].className="badgeOk";badges[sl.id].textContent="Working (Active)"}
+    else if((sMap[sl.id]||"").trim()){badges[sl.id].className="badgeOff";badges[sl.id].textContent="Not working / Untested"}
+    else{badges[sl.id].className="badgeOff";badges[sl.id].textContent="Empty"}
+   });
+  },function(){});
+ }
+
+ sv.onclick=async function(){
+  if(!DB)return toast("Database not connected.");
+  sv.disabled=true;
+  out.classList.remove("hide");
+  out.textContent="Testing keys... Only working keys will run across all accounts.";
+  var sMap={},wMap={},workingKeys=[],logs=[];
+  for(var i=0;i<AI_SLOTS.length;i++){
+   var sl=AI_SLOTS[i];
+   var k=inputs[sl.id].value.trim();
+   sMap[sl.id]=k;
+   if(!k){
+    wMap[sl.id]=false;
+    badges[sl.id].className="badgeOff";
+    badges[sl.id].textContent="Empty";
+    continue;
+   }
+   try{
+    await window.feRunSlot(sl,k,"Reply with OK");
+    wMap[sl.id]=true;
+    workingKeys.push(k);
+    badges[sl.id].className="badgeOk";
+    badges[sl.id].textContent="Working (Active)";
+    logs.push(sl.label+": WORKS (enabled for all users)");
+   }catch(e){
+    wMap[sl.id]=false;
+    badges[sl.id].className="badgeOff";
+    badges[sl.id].textContent="Failed ("+((e&&e.status)||"invalid")+")";
+    logs.push(sl.label+": failed/invalid ("+((e&&e.status)||"error")+") — skipped");
+   }
+  }
+  try{
+   await DB.doc("config/ai").set({slots:sMap,working:wMap,keys:workingKeys,updatedAt:Date.now()});
+   out.textContent=logs.length?logs.join("\n")+"\n\nSaved to Firebase for all user accounts.":"No keys entered.";
+   toast("Keys checked and saved.");
+   if(onSaved)onSaved();
+  }catch(e){
+   out.textContent="Could not save keys to Firebase. Check Firestore rules.";
+  }finally{
+   sv.disabled=false;
+  }
+ };
+
+ cl.onclick=async function(){
+  if(!DB)return toast("Database not connected.");
+  AI_SLOTS.forEach(function(sl){
+   inputs[sl.id].value="";
+   badges[sl.id].className="badgeOff";
+   badges[sl.id].textContent="Empty";
+  });
+  await DB.doc("config/ai").set({slots:{},working:{},keys:[],updatedAt:Date.now()});
+  out.classList.remove("hide");
+  out.textContent="All keys cleared.";
+  toast("All keys cleared.");
+ };
+}
+
+$("bkey").onclick=function(){
+ var o=el("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center";
+ var c=el("div","card");c.style.cssText="width:100%;max-width:680px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0";
+ c.appendChild(el("h3",0,"Shared AI Keys (10 AI Slots)"));
+ c.appendChild(el("div","mu","Add any key here: if it works, it is saved to Firebase and runs on EVERY user's account. Only working keys are active."));
+ var cl=el("button","go alt sm","Close");
+ cl.onclick=function(){o.remove()};
+ var topRow=el("div");topRow.style.cssText="display:flex;justify-content:flex-end";topRow.appendChild(cl);
+ c.appendChild(topRow);
+ buildSlotEditor(c);
+ o.appendChild(c);document.body.appendChild(o);
+};
+
+// ---- PDF upload from Admin -> becomes part of Path, Quiz & AI
+function extractPdfText(file){
+ return new Promise(function(resolve,reject){
+  var reader=new FileReader();
+  reader.onload=async function(){
+   try{
+    if(window.pdfjsLib){
+     window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+     var typed=new Uint8Array(reader.result);
+     var pdf=await window.pdfjsLib.getDocument({data:typed}).promise;
+     var full="";
+     for(var p=1;p<=Math.min(pdf.numPages,25);p++){
+      var page=await pdf.getPage(p);
+      var tc=await page.getTextContent();
+      full+=tc.items.map(function(it){return it.str}).join(" ")+"\n";
+     }
+     resolve(full.trim());
+    }else{
+     resolve("");
+    }
+   }catch(err){reject(err)}
+  };
+  reader.onerror=reject;
+  reader.readAsArrayBuffer(file);
+ });
+}
+
+function addPdfTopicToApp(docId, title, unit, text){
+ var clean=(text||"").replace(/\s+/g," ").trim();
+ var summary=clean?clean.slice(0,900)+(clean.length>900?"...":""):"Uploaded PDF material: "+title;
+ var lines=clean.split(/(?<=[.!?])\s+/).filter(function(s){return s.length>15&&s.length<200}).slice(0,3);
+ var exArr=lines.length?lines:["PDF Material: "+title,"Study this uploaded PDF lesson and test yourself with AI."];
+ var topicObj={
+  id:"pdf_"+docId,
+  u:unit||"PDF Notes",
+  t:title,
+  d:summary,
+  e:exArr,
+  isPdf:true,
+  k:[
+   "What is this uploaded PDF lesson ("+title+") about?",
+   "The study material and concepts covered in "+title,
+   "An unrelated topic not in the PDF",
+   "A blank page with no rules",
+   "Read the PDF notes above and practise with AI."
+  ]
+ };
+ var existingIdx=T.findIndex(function(x){return x.id===topicObj.id});
+ if(existingIdx>-1){
+  T[existingIdx]=topicObj;
+ }else{
+  T.push(topicObj);
+  Q.push(mkQ(topicObj.k));
+ }
+ var pIdx=PDF_TOPICS.findIndex(function(x){return x.id===topicObj.id});
+ if(pIdx>-1)PDF_TOPICS[pIdx]=topicObj;else PDF_TOPICS.push(topicObj);
+}
+
+async function loadSavedPdfs(){
+ if(!DB)return;
+ try{
+  var snap=await DB.collection("config_pdfs").get();
+  snap.forEach(function(doc){
+   var d=doc.data()||{};
+   if(d.title)addPdfTopicToApp(doc.id,d.title,d.unit||"PDF Notes",d.text||"");
+  });
+  refreshTopicsUI();
+ }catch(e){}
+}
+
+function pdfAdminSection(container){
+ var c=el("div","card");
+ c.appendChild(el("div","tag","Course PDFs"));
+ c.appendChild(el("h3",0,"Upload New PDF to App"));
+ c.appendChild(el("div","mu","Upload a PDF file to add it to Firebase so it becomes part of the Learning Path, Quiz, and AI helper for all users."));
+ var titleIn=el("input");titleIn.placeholder="Lesson / PDF Title (e.g., Unit 6: Formal Letters)";
+ var unitIn=el("input");unitIn.placeholder="Unit / Category (e.g., Unit 6)";unitIn.value="PDF Notes";
+ var fileIn=el("input");fileIn.type="file";fileIn.accept="application/pdf,.pdf";
+ var upBtn=el("button","go","Upload & Add PDF");
+ var st=el("div","out hide");
+ var listBox=el("div");
+ listBox.style.marginTop="10px";
+
+ async function drawPdfList(){
+  listBox.textContent="";
+  if(!PDF_TOPICS.length){
+   listBox.appendChild(el("div","mu","No uploaded PDFs yet."));
+   return;
+  }
+  PDF_TOPICS.forEach(function(pt){
+   var r=el("div","row");
+   r.appendChild(el("div",0,(pt.u||"PDF Notes")+" — "+pt.t));
+   var del=el("button","go sm dn","Remove");
+   del.onclick=async function(){
+    if(!DB)return;
+    var rawId=String(pt.id).replace(/^pdf_/,"");
+    await DB.collection("config_pdfs").doc(rawId).delete().catch(function(){});
+    T=T.filter(function(x){return x.id!==pt.id});
+    PDF_TOPICS=PDF_TOPICS.filter(function(x){return x.id!==pt.id});
+    refreshTopicsUI();
+    drawPdfList();
+    toast("PDF removed.");
+   };
+   r.appendChild(del);
+   listBox.appendChild(r);
+  });
+ }
+
+ upBtn.onclick=async function(){
+  if(!DB)return toast("Database not connected.");
+  var f=fileIn.files&&fileIn.files[0];
+  if(!f)return toast("Choose a PDF file first.");
+  var tVal=titleIn.value.trim()||f.name.replace(/\.pdf$/i,"");
+  var uVal=unitIn.value.trim()||"PDF Notes";
+  upBtn.disabled=true;
+  st.classList.remove("hide");
+  st.textContent="Reading PDF and saving to Firebase...";
+  try{
+   var txt="";
+   try{txt=await extractPdfText(f)}catch(e){txt=""}
+   var docId="p"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+   await DB.collection("config_pdfs").doc(docId).set({
+    title:tVal,
+    unit:uVal,
+    fileName:f.name,
+    text:(txt||"").slice(0,25000),
+    createdAt:Date.now()
+   });
+   addPdfTopicToApp(docId,tVal,uVal,txt);
+   refreshTopicsUI();
+   drawPdfList();
+   titleIn.value="";
+   fileIn.value="";
+   st.textContent="Added '"+tVal+"' to the app! It is now available in Path, Quiz, and AI.";
+   toast("PDF added to app.");
+  }catch(e){
+   st.textContent="Could not save PDF. Check Firestore rules.";
+  }finally{
+   upBtn.disabled=false;
+  }
+ };
+
+ [titleIn,unitIn,fileIn,upBtn,st,el("h3",0,"Uploaded PDFs"),listBox].forEach(function(n){c.appendChild(n)});
+ drawPdfList();
+ container.appendChild(c);
+}
+
 // ---- admin (owner only)
 var PR=[],SU={};
 function adminUI(){
  var a=$("admin");a.textContent="";var c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
- c.appendChild(el("h3",0,"Change Owner Password"));
- c.appendChild(el("div","mu","Update the password for Owner account ("+OWNER_PHONE+") directly from inside the app."));
- var opw=el("input");opw.type="password";opw.placeholder="New Owner password (6+ characters)";
- var spw=el("button","go","Update Owner Password");
- spw.onclick=async function(){
-  var np=opw.value;
-  if(!np||np.length<6)return toast("Owner password must be at least 6 characters.");
-  if(!DB)return toast("Database not connected.");
-  try{
-   var opid=await pidOf(OWNER_PHONE);
-   var s=rnd(),h=await kdf(np,s);
-   var curSnap=await DB.doc("logins/"+opid).get();
-   var curData=curSnap.exists?curSnap.data():{};
-   await DB.doc("logins/"+opid).set({
-    s:s,
-    h:h,
-    n:curData.n||OWNER_NAME,
-    xp:curData.xp||0,
-    done:curData.done||[],
-    role:"owner"
-   },{merge:true});
-   if(sess&&sess.p===OWNER_PHONE){
-    sess.h=h;
-    ls("fe_sess",JSON.stringify(sess));
-   }
-   opw.value="";
-   toast("Owner password updated.");
-  }catch(e){
-   toast("Could not update password.");
-  }
- };
  c.appendChild(el("h3",0,"Access PIN"));c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
  sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
  rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
- var si=el("input");si.placeholder="Paste your site share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
+ var si=el("input");si.placeholder="Paste your artifact share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
  ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
- [opw,spw,pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
- aiKeysAdmin(a);var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
+ [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
+
+ pdfAdminSection(a);
+
+ var kCard=el("div","card");
+ kCard.appendChild(el("div","tag","Shared AI keys"));
+ kCard.appendChild(el("h3",0,"10 AI Slots (Claude, Gemini + 8 More)"));
+ kCard.appendChild(el("div","mu","Any working key saved here runs across all user accounts. Only keys that pass the test are enabled."));
+ buildSlotEditor(kCard);
+ a.appendChild(kCard);
+
+ var u=el("div","card");a.appendChild(u);u.appendChild(el("h3",0,"Registered users"));var lst=el("div");u.appendChild(lst);
  function draw(){lst.textContent="";if(!PR.length)lst.appendChild(el("div","mu","No users yet."));
   PR.forEach(function(d){var D=d.data(),sp2=!!SU[D.i],r=el("div","row"),i=el("div",0,D.n+" | "+D.p+" | "+(D.xp||0)+" XP | last seen "+new Date(D.t||0).toLocaleDateString()+(sp2?" | SUSPENDED":""));
    var b1=el("button","go sm"+(sp2?"":" dn"),sp2?"Activate":"Suspend");b1.onclick=function(){sp2?DB.doc("suspended/"+D.i).delete():DB.doc("suspended/"+D.i).set({on:true,at:Date.now()})};
@@ -488,46 +762,7 @@ function adminUI(){
  if(DB){DB.collection("profiles").onSnapshot(function(s){PR=s.docs;draw()});DB.collection("suspended").onSnapshot(function(s){SU={};s.docs.forEach(function(d){if(d.data().on)SU[d.id]=1});draw()})}
 }
 
-// ---- ai keys (OpenRouter primary + Hugging Face fallback)
-$("bkey").onclick=function(){
- var o=el("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center";
- var c=el("div","card");c.style.cssText="width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0";
- c.appendChild(el("h3",0,"AI Keys (OpenRouter + Hugging Face)"));
- c.appendChild(el("div","mu","Primary AI uses OpenRouter (already included by default). If OpenRouter is busy, Hugging Face runs as backup. You can optionally add your own keys on this phone."));
- var g1=el("button","go","Get OpenRouter key"),g2=el("button","go alt","Get Hugging Face token");
- g1.onclick=function(){window.open("https://openrouter.ai/keys","_blank","noopener")};
- g2.onclick=function(){window.open("https://huggingface.co/settings/tokens","_blank","noopener")};
- var iOr=el("input");iOr.placeholder="Optional: personal OpenRouter key (sk-or-...)";iOr.value=ls("fe_mykey")||"";
- var iHf=el("input");iHf.placeholder="Optional: Hugging Face token (hf_...)";iHf.value=ls("fe_hfkey")||"";
- var st=el("div","out hide"),sv=el("button","go alt","Save and test"),rm=el("button","go alt","Remove personal keys"),cl=el("button","go alt","Close");
- sv.onclick=async function(){
-  var kOr=iOr.value.trim(),kHf=iHf.value.trim();
-  if(!kOr&&!kHf)return toast("Paste at least one key first.");
-  st.classList.remove("hide");st.textContent="Testing...";
-  var logs=[];
-  if(kOr){try{await window.feTestKey("or",kOr,"Reply with OK");ls("fe_mykey",kOr);logs.push("OpenRouter key: works!")}catch(e){logs.push("OpenRouter key: failed ("+((e&&e.status)||"network")+")")}}
-  if(kHf){try{await window.feTestKey("hf",kHf,"Reply with OK");ls("fe_hfkey",kHf);logs.push("Hugging Face token: works!")}catch(e){logs.push("Hugging Face token: failed ("+((e&&e.status)||"network")+")")}}
-  st.textContent=logs.join("\n");
- };
- rm.onclick=function(){ls("fe_mykey",null);ls("fe_hfkey",null);iOr.value="";iHf.value="";toast("Personal keys removed. Default key remains active.")};
- cl.onclick=function(){o.remove()};
- [g1,g2,iOr,iHf,sv,rm,cl,st].forEach(function(n){c.appendChild(n)});o.appendChild(c);document.body.appendChild(o)};
-
-function aiKeysAdmin(a){
- if(!DB)return;
- var c=el("div","card");c.appendChild(el("div","tag","AI keys"));c.appendChild(el("h3",0,"Shared OpenRouter & Hugging Face keys (up to 10)"));
- c.appendChild(el("div","mu","Paste OpenRouter keys (sk-or-...) or Hugging Face tokens (hf_...). OpenRouter keys run first; Hugging Face tokens act as automatic fallback."));
- var ins=[],box=el("div");
- for(var i=0;i<10;i++){var x=el("input");x.placeholder="Key "+(i+1)+" (sk-or-... or hf_...)";ins.push(x);box.appendChild(x)}
- var sv=el("button","go","Save keys"),ts=el("button","go alt","Test all keys"),out=el("div","out hide");
- DB.doc("config/ai").onSnapshot(function(d){var k=d.exists?(d.data().keys||[]):[];ins.forEach(function(x,j){if(document.activeElement!==x)x.value=k[j]||""})},function(){});
- sv.onclick=async function(){var k=ins.map(function(x){return x.value.trim()}).filter(Boolean);await DB.doc("config/ai").set({keys:k});toast(k.length+" key(s) saved.")};
- ts.onclick=async function(){out.classList.remove("hide");out.textContent="Testing...";var L=[];
-  for(var j=0;j<ins.length;j++){var k=ins[j].value.trim();if(!k)continue;var prov=k.indexOf("hf_")===0?"hf":"or";try{await window.feTestKey(prov,k,"Reply with OK");L.push("Key "+(j+1)+" ("+prov.toUpperCase()+"): works")}catch(e){L.push("Key "+(j+1)+" ("+prov.toUpperCase()+"): failed ("+((e&&e.status)||"network")+")")}}
-  out.textContent=L.length?L.join("\n"):"No keys to test."};
- c.appendChild(box);c.appendChild(sv);c.appendChild(ts);c.appendChild(out);a.appendChild(c)}
-
-// ---- learning path (ALL TOPICS UNLOCKED)
+// ---- learning path
 var done=[];try{done=JSON.parse(ls('fe_done')||'[]')}catch(e){}
 var K=[
 ['Which is the correct order of a self-introduction?','Greeting, name, background, interests, goal, closing','Goal, closing, name, greeting','Interests, closing, greeting, name','Move from general to specific.'],
@@ -567,19 +802,19 @@ function mkQ(k){var o=[k[1],k[2],k[3]].map(function(x,i){return{t:x,c:!i}}).sort
 K.forEach(function(k){Q.push(mkQ(k))});
 T=[0,24,1,2,4,19,20,21,22,5,23,3,6,26,27,7,8,28,9,10,11,25,29,30,12,13,14,15,16,17,18].map(function(i){return T[i]});
 function saveDone(){ls('fe_done',JSON.stringify(done));if(owner||!sess||!DB)return;DB.doc('logins/'+sess.pid).update({done:done}).catch(function(){})}
-function unlocked(i){return true}
+function unlocked(i){return owner||i===0||done.indexOf(T[i-1].id)>-1}
 function lvl(){return xp<60?'Beginner':xp<200?'Learner':xp<500?'Scholar':'Master'}
 function say(s){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 function pathUI(){var L=$('learn');L.textContent='';
  var hd=el('div','card'),n=done.length,pc=Math.round(n/T.length*100);
  hd.appendChild(el('div','tag','Your learning path'));hd.appendChild(el('h3',0,n+' of '+T.length+' topics mastered | Level: '+lvl()));
  var bar=el('div','pbar'),fl=el('div','pfill');fl.style.width=pc+'%';bar.appendChild(fl);hd.appendChild(bar);
- hd.appendChild(el('div','mu','All topics are open! Tap any topic to read the definition, listen to examples, and practise.'));L.appendChild(hd);
+ hd.appendChild(el('div','mu','Go in order: read the definition, listen to the examples, pass the check, and the next topic unlocks. Then test yourself in the Quiz tab, practise with AI, and watch the Visual lessons.'));L.appendChild(hd);
  var u='';
  T.forEach(function(t,i){if(t.u!==u){u=t.u;L.appendChild(el('div','tag',u))}
-  var dn=done.indexOf(t.id)>-1,r=el('div','card path');
-  r.appendChild(el('b',0,(dn?'✅ ':'▶️ ')+(i+1)+'. '+t.t));
-  r.onclick=function(){openT(i)};L.appendChild(r)})}
+  var ok=unlocked(i),dn=done.indexOf(t.id)>-1,r=el('div','card path'+(ok?'':' lock'));
+  r.appendChild(el('b',0,(dn?'✅ ':ok?'▶️ ':'🔒 ')+(i+1)+'. '+t.t));
+  r.onclick=function(){ok?openT(i):toast('Finish the previous topic first.')};L.appendChild(r)})}
 function openT(i){var t=T[i],L=$('learn');L.textContent='';window.scrollTo({top:0});
  var bk=el('button','go alt sm','← Back to path');bk.onclick=pathUI;L.appendChild(bk);
  var c=el('div','card');c.style.marginTop='10px';c.appendChild(el('div','tag',t.u+' | Topic '+(i+1)+' of '+T.length));var h=el('h3',0,t.t);mk(h);c.appendChild(h);
@@ -587,19 +822,17 @@ function openT(i){var t=T[i],L=$('learn');L.textContent='';window.scrollTo({top:
  c.appendChild(el('div','tag','2. Examples (tap the speaker to listen)'));
  t.e.forEach(function(e){var r=el('div','ex'),s=el('span',0,e);mk(s);var b=el('button','go alt sm','🔊');b.style.marginLeft='8px';b.onclick=function(){say(e)};r.appendChild(s);r.appendChild(b);c.appendChild(r)});
  var eb=el('button','go alt','Explain in simple words'),eo=el('div','out hide');eb.onclick=function(){run('Explain this topic very simply for a beginner, with 2 easy examples: '+t.t+'. '+t.d,eo,eb,2)};c.appendChild(eb);c.appendChild(eo);
- c.appendChild(el('div','tag','3. Quick self-check (optional)'));
+ c.appendChild(el('div','tag','3. Check yourself to unlock the next topic'));
  var tb=el('div');c.appendChild(tb);
  function ask(){tb.textContent='';var q=mkQ(t.k),fin=false,ex=el('div','out hide'),qq=el('div','q',q.q);mk(qq);tb.appendChild(qq);
   q.o.forEach(function(o,j){var b=el('button','opt',o);b.onclick=function(){if(fin)return;
    if(j===q.a){fin=true;b.classList.add('good');var first=done.indexOf(t.id)<0;if(first){done.push(t.id);saveDone();addXp(20)}
-    ex.textContent='Correct! '+q.x+(first?' +20 XP. Topic completed.':'');ex.classList.remove('hide')}
+    ex.textContent='Correct! '+q.x+(first?' +20 XP. Topic completed.':'');ex.classList.remove('hide');
+    var nx=el('button','go',i+1<T.length?'Next topic →':'Back to path');nx.onclick=function(){i+1<T.length?openT(i+1):pathUI()};tb.appendChild(nx)}
    else{b.classList.add('bad');b.disabled=true;ex.textContent='Not quite. Re-read the definition above and try another option.';ex.classList.remove('hide')}};tb.appendChild(b)});
   tb.appendChild(ex)}
  ask();
- var navRow=el('div');
- var pb=el('button','go alt','4. English practice with AI');pb.onclick=function(){$('ptopic').value=i;show('prac');newQ()};navRow.appendChild(pb);
- var nx=el('button','go',i+1<T.length?'Next topic →':'Back to path');nx.onclick=function(){i+1<T.length?openT(i+1):pathUI()};navRow.appendChild(nx);
- c.appendChild(navRow);L.appendChild(c)}
+ var pb=el('button','go alt','4. English practice with AI');pb.onclick=function(){$('ptopic').value=i;show('prac');newQ()};c.appendChild(pb);L.appendChild(c)}
 
 // ---- visual lessons
 function play(st,items,blk){st.textContent='';items.forEach(function(x,i){var s=el('span','vz '+x[1]+(blk?' blk':''));s.style.animationDelay=(i*550)+'ms';s.appendChild(document.createTextNode(x[0]));s.appendChild(el('small',0,x[2]));st.appendChild(s)})}
@@ -636,14 +869,23 @@ function visUI(){var V=$('vis');
 // ---- boot
 (async function(){
  try{DB=await claude.use("db")}catch(e){}
+ try{U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}catch(e){}
+ try{S=await claude.use("sample")}catch(e){}
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
  if(DB){await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)})}
- if(sess&&sess.p===OWNER_PHONE){
-  owner=true;
-  if(DB){try{var od=await DB.doc("logins/"+sess.pid).get();if(od.exists){if(od.data().h&&sess.h&&od.data().h!==sess.h){sess=null;owner=false;ls("fe_sess",null)}else{xp=od.data().xp||0;done=od.data().done||[]}}}catch(e){}}
- }else if(DB&&sess){
-  try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}
+ if(DB){
+  await loadSavedPdfs();
+  DB.collection("config_pdfs").onSnapshot(function(snap){
+   T=T.filter(function(x){return !x.isPdf});
+   PDF_TOPICS=[];
+   snap.forEach(function(doc){
+    var d=doc.data()||{};
+    if(d.title)addPdfTopicToApp(doc.id,d.title,d.unit||"PDF Notes",d.text||"");
+   });
+   if(ready)refreshTopicsUI();
+  },function(){});
  }
+ if(!owner&&DB&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}}
  render();
 })();
 </script>
