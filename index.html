@@ -100,6 +100,14 @@ var AI_SLOTS=[
  {id:"chutes",label:"Chutes AI",url:"https://chutes.ai/",type:"openai",endpoint:"https://llm.chutes.ai/v1/chat/completions",defaultModel:"chutesai/Llama-3.3-70B-Instruct"}
 ];
 
+function isKeyMarkedWorking(val){
+ return val===true || val==="true" || val===1 || val==="1";
+}
+
+function isKeyMarkedFailed(val){
+ return val===false || val==="false" || val===0 || val==="0";
+}
+
 (function(){
  var fs=null;
  try{if(FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);fs=firebase.firestore()}}catch(e){}
@@ -196,7 +204,8 @@ var AI_SLOTS=[
   }
   if(n==="sample"){
    return async function(input,o){
-    var pool=[];
+    var activePool=[];
+    var fallbackPool=[];
     try{
      if(fs){
       var d=await fs.doc("config/ai").get();
@@ -209,22 +218,36 @@ var AI_SLOTS=[
         var wArr=Array.isArray(wPools[sl.id])?wPools[sl.id]:[];
         arr.forEach(function(k,idx){
          k=(k||"").trim();
-         if(k&&wArr[idx]!==false){
-          pool.push({slot:sl,key:k});
+         if(!k)return;
+         if(isKeyMarkedWorking(wArr[idx])){
+          activePool.push({slot:sl,key:k});
+         }else if(!isKeyMarkedFailed(wArr[idx])){
+          fallbackPool.push({slot:sl,key:k});
+         }else{
+          fallbackPool.push({slot:sl,key:k});
          }
         });
        });
+       if(!activePool.length&&Array.isArray(data.keys)){
+        data.keys.forEach(function(k){
+         k=(k||"").trim();
+         if(!k)return;
+         var guessedSlot=k.startsWith("gsk_")?AI_SLOTS[1]:k.startsWith("sk-or-")?AI_SLOTS[2]:AI_SLOTS[0];
+         activePool.push({slot:guessedSlot,key:k});
+        });
+       }
       }
      }
     }catch(e){}
 
-    if(!pool.length&&GEMINI_KEY){
-     pool.push({slot:AI_SLOTS[0],key:GEMINI_KEY.trim()});
+    if(!activePool.length&&!fallbackPool.length&&GEMINI_KEY){
+     activePool.push({slot:AI_SLOTS[0],key:GEMINI_KEY.trim()});
     }
 
-    if(!pool.length)throw{code:"nokey"};
+    var candidates=activePool.length?activePool:fallbackPool;
+    if(!candidates.length)throw{code:"nokey"};
 
-    var t=await raceFastest(pool,input);
+    var t=await raceFastest(candidates,input);
     if(o&&o.onText)o.onText({text:t});
     return{text:t};
    };
@@ -419,6 +442,9 @@ $("wpx").onclick=function(){$("wp").classList.add("hide")};
 // ---- AI
 async function run(p,out,btn,gain,urdu){
  out.classList.remove("hide");
+ if(!S){
+  try{S=await claude.use("sample")}catch(e){}
+ }
  if(!S){renderPutApiKeyNotice(out);return null}
  btn.disabled=true;out.textContent="Thinking...";
  try{
@@ -617,7 +643,7 @@ function buildSlotEditor(container, onSaved){
   var allWorking=[];
   AI_SLOTS.forEach(function(item){
    (pools[item.id]||[]).forEach(function(keyStr,idx){
-    if((wPools[item.id]||[])[idx]===true&&keyStr)allWorking.push(keyStr);
+    if(isKeyMarkedWorking((wPools[item.id]||[])[idx])&&keyStr)allWorking.push(keyStr);
    });
   });
 
@@ -734,7 +760,7 @@ function buildSlotEditor(container, onSaved){
   AI_SLOTS.forEach(function(sl){
    var arr=Array.isArray(pools[sl.id])?pools[sl.id]:[];
    var wArr=Array.isArray(wPools[sl.id])?wPools[sl.id]:[];
-   var activeCount=arr.filter(function(k,idx){return !!(k&&k.trim()&&wArr[idx]===true)}).length;
+   var activeCount=arr.filter(function(k,idx){return !!(k&&k.trim()&&isKeyMarkedWorking(wArr[idx]))}).length;
    if(activeCount>0){
     badges[sl.id].className="badgeOk";
     badges[sl.id].textContent=activeCount+" active key"+(activeCount>1?"s":"");
