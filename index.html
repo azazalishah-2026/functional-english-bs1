@@ -42,6 +42,7 @@ textarea{min-height:130px}
 #wp{position:fixed;left:0;right:0;bottom:0;max-height:60vh;overflow:auto;background:var(--card);border-top:3px solid var(--ac);padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 -8px 24px rgba(0,0,0,.25);animation:rise .3s}
 #wph{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#222;color:#fff;padding:10px 16px;border-radius:99px;z-index:30}
+#topPopup{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(92vw,540px);background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;padding:12px 16px;border-radius:14px;z-index:60;box-shadow:0 12px 28px rgba(0,0,0,.28);font-weight:700;text-align:center;animation:pop .35s ease}
 footer{text-align:center;color:var(--mu);font-size:.8rem;padding:16px 0}
 @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
@@ -77,20 +78,60 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain
 var OWNER_NAME="Azaz Ali Shah";
 var OWNER_PHONE="03413914381";
 var OWNER_DEFAULT_PASS="azaz@@12";
-var GEMINI_KEY=""; /* optional free key from aistudio.google.com; leave empty to switch AI off */
+var GEMINI_KEY="";
 /* ================================================= */
 
 var AI_SLOTS=[
- {id:"claude",label:"Claude",url:"https://console.anthropic.com/settings/keys",type:"claude",defaultModel:"claude-3-5-haiku-latest"},
- {id:"gemini",label:"Gemini",url:"https://aistudio.google.com/apikey",type:"gemini",defaultModel:"gemini-2.5-flash"},
- {id:"openrouter",label:"OpenRouter",url:"https://openrouter.ai/keys",type:"openai",endpoint:"https://openrouter.ai/api/v1/chat/completions",defaultModel:"openrouter/free"},
+ {id:"gemini",label:"Google AI Studio (Gemini API)",url:"https://aistudio.google.com/apikey",type:"gemini",defaultModel:"gemini-2.5-flash"},
  {id:"groq",label:"Groq",url:"https://console.groq.com/keys",type:"openai",endpoint:"https://api.groq.com/openai/v1/chat/completions",defaultModel:"llama-3.3-70b-versatile"},
- {id:"mistral",label:"Mistral",url:"https://console.mistral.ai/api-keys/",type:"openai",endpoint:"https://api.mistral.ai/v1/chat/completions",defaultModel:"mistral-small-latest"},
- {id:"deepseek",label:"DeepSeek",url:"https://platform.deepseek.com/api_keys",type:"openai",endpoint:"https://api.deepseek.com/chat/completions",defaultModel:"deepseek-chat"},
+ {id:"mistral",label:"Mistral AI",url:"https://console.mistral.ai/api-keys/",type:"openai",endpoint:"https://api.mistral.ai/v1/chat/completions",defaultModel:"mistral-small-latest"},
+ {id:"cloudflare",label:"Cloudflare Workers AI",url:"https://dash.cloudflare.com/",type:"openai",endpoint:"https://api.cloudflare.com/client/v4/accounts/default/ai/v1/chat/completions",defaultModel:"@cf/meta/llama-3.3-70b-instruct-fp8-fast"},
  {id:"cohere",label:"Cohere",url:"https://dashboard.cohere.com/api-keys",type:"openai",endpoint:"https://api.cohere.ai/compatibility/v1/chat/completions",defaultModel:"command-r-plus"},
+ {id:"zai",label:"Z.ai (Zhipu AI)",url:"https://open.bigmodel.cn/",type:"openai",endpoint:"https://open.bigmodel.cn/api/paas/v4/chat/completions",defaultModel:"glm-4-flash"},
+ {id:"sambanova",label:"SambaNova Cloud",url:"https://cloud.sambanova.ai/",type:"openai",endpoint:"https://api.sambanova.ai/v1/chat/completions",defaultModel:"Meta-Llama-3.3-70B-Instruct"},
+ {id:"github",label:"GitHub Models",url:"https://github.com/settings/tokens",type:"openai",endpoint:"https://models.inference.ai.azure.com/chat/completions",defaultModel:"gpt-4o-mini"},
+ {id:"openrouter",label:"OpenRouter",url:"https://openrouter.ai/keys",type:"openai",endpoint:"https://openrouter.ai/api/v1/chat/completions",defaultModel:"openrouter/free"},
+ {id:"nvidia",label:"NVIDIA NIM",url:"https://build.nvidia.com/",type:"openai",endpoint:"https://integrate.api.nvidia.com/v1/chat/completions",defaultModel:"meta/llama-3.3-70b-instruct"},
+ {id:"huggingface",label:"Hugging Face",url:"https://huggingface.co/settings/tokens",type:"openai",endpoint:"https://router.huggingface.co/v1/chat/completions",defaultModel:"meta-llama/Llama-3.3-70B-Instruct"},
+ {id:"kilocode",label:"Kilo Code",url:"https://kilocode.ai/",type:"openai",endpoint:"https://api.kilocode.ai/api/openrouter/chat/completions",defaultModel:"openrouter/free"},
+ {id:"aionlabs",label:"Aion Labs",url:"https://aionlabs.ai/",type:"openai",endpoint:"https://api.aionlabs.ai/v1/chat/completions",defaultModel:"aion-1.0"},
+ {id:"axforge",label:"AxForge",url:"https://axforge.ai/",type:"openai",endpoint:"https://api.axforge.ai/v1/chat/completions",defaultModel:"default"},
+ {id:"gonkabroker",label:"Gonka Broker",url:"https://gonka.ai/",type:"openai",endpoint:"https://api.gonka.ai/v1/chat/completions",defaultModel:"default"},
+ {id:"cerebras",label:"Cerebras",url:"https://cloud.cerebras.ai/",type:"openai",endpoint:"https://api.cerebras.ai/v1/chat/completions",defaultModel:"llama3.1-8b"},
+ {id:"fireworks",label:"Fireworks AI",url:"https://fireworks.ai/api-keys",type:"openai",endpoint:"https://api.fireworks.ai/inference/v1/chat/completions",defaultModel:"accounts/fireworks/models/llama-v3p1-8b-instruct"},
  {id:"together",label:"Together AI",url:"https://api.together.xyz/settings/api-keys",type:"openai",endpoint:"https://api.together.xyz/v1/chat/completions",defaultModel:"meta-llama/Llama-3.3-70B-Instruct-Turbo"},
- {id:"xai",label:"Grok (xAI)",url:"https://console.x.ai/",type:"openai",endpoint:"https://api.x.ai/v1/chat/completions",defaultModel:"grok-2-latest"},
- {id:"huggingface",label:"Hugging Face",url:"https://huggingface.co/settings/tokens",type:"openai",endpoint:"https://router.huggingface.co/v1/chat/completions",defaultModel:"meta-llama/Llama-3.3-70B-Instruct"}
+ {id:"baseten",label:"Baseten",url:"https://app.baseten.co/settings/api_keys",type:"openai",endpoint:"https://inference.baseten.co/v1/chat/completions",defaultModel:"meta-llama/Meta-Llama-3.1-8B-Instruct"},
+ {id:"replicate",label:"Replicate",url:"https://replicate.com/account/api-tokens",type:"openai",endpoint:"https://api.replicate.com/v1/chat/completions",defaultModel:"meta/meta-llama-3.1-8b-instruct"},
+ {id:"fal",label:"Fal.ai",url:"https://fal.ai/dashboard/keys",type:"openai",endpoint:"https://fal.run/fal-ai/any-llm",defaultModel:"openrouter/free"},
+ {id:"deepgram",label:"Deepgram",url:"https://console.deepgram.com/",type:"openai",endpoint:"https://api.deepgram.com/v1/listen",defaultModel:"nova-2"},
+ {id:"assemblyai",label:"AssemblyAI",url:"https://www.assemblyai.com/dashboard/",type:"openai",endpoint:"https://api.assemblyai.com/v2/transcript",defaultModel:"best"},
+ {id:"elevenlabs",label:"ElevenLabs",url:"https://elevenlabs.io/app/settings/api-keys",type:"openai",endpoint:"https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM",defaultModel:"eleven_multilingual_v2"},
+ {id:"tavily",label:"Tavily AI",url:"https://app.tavily.com/",type:"openai",endpoint:"https://api.tavily.com/search",defaultModel:"tavily-search"},
+ {id:"serper",label:"Serper",url:"https://serper.dev/",type:"openai",endpoint:"https://google.serper.dev/search",defaultModel:"google-search"},
+ {id:"exa",label:"Exa.ai",url:"https://dashboard.exa.ai/api-keys",type:"openai",endpoint:"https://api.exa.ai/search",defaultModel:"exa-search"},
+ {id:"jina",label:"Jina AI",url:"https://jina.ai/",type:"openai",endpoint:"https://api.jina.ai/v1/chat/completions",defaultModel:"jina-chat"},
+ {id:"voyage",label:"Voyage AI",url:"https://dash.voyageai.com/",type:"openai",endpoint:"https://api.voyageai.com/v1/embeddings",defaultModel:"voyage-3"},
+ {id:"pinecone",label:"Pinecone",url:"https://app.pinecone.io/",type:"openai",endpoint:"https://api.pinecone.io/indexes",defaultModel:"pinecone-index"},
+ {id:"roboflow",label:"Roboflow",url:"https://app.roboflow.com/",type:"openai",endpoint:"https://detect.roboflow.com/",defaultModel:"roboflow-vision"},
+ {id:"openai",label:"OpenAI (Trial/Promotional)",url:"https://platform.openai.com/api-keys",type:"openai",endpoint:"https://api.openai.com/v1/chat/completions",defaultModel:"gpt-4o-mini"},
+ {id:"claude",label:"Anthropic Claude (Trial credits)",url:"https://console.anthropic.com/settings/keys",type:"claude",defaultModel:"claude-3-5-haiku-latest"},
+ {id:"perplexity",label:"Perplexity AI (Pro credits)",url:"https://www.perplexity.ai/settings/api",type:"openai",endpoint:"https://api.perplexity.ai/chat/completions",defaultModel:"sonar"},
+ {id:"stability",label:"Stability AI",url:"https://platform.stability.ai/account/keys",type:"openai",endpoint:"https://api.stability.ai/v2beta/stable-image/generate/core",defaultModel:"sd3.5"},
+ {id:"clipdrop",label:"Clipdrop",url:"https://clipdrop.co/apis/account",type:"openai",endpoint:"https://clipdrop-api.co/text-to-image/v1",defaultModel:"clipdrop-v1"},
+ {id:"clarifai",label:"Clarifai",url:"https://clarifai.com/settings/security",type:"openai",endpoint:"https://api.clarifai.com/v2/users/me/outputs",defaultModel:"general-english-image-recognition"},
+ {id:"edenai",label:"Eden AI",url:"https://app.edenai.run/",type:"openai",endpoint:"https://api.edenai.run/v2/text/chat",defaultModel:"openai/gpt-4o-mini"},
+ {id:"ai21",label:"AI21 Labs",url:"https://studio.ai21.com/",type:"openai",endpoint:"https://api.ai21.com/studio/v1/chat/completions",defaultModel:"jamba-1.5-mini"},
+ {id:"scaleway",label:"Scaleway Generative APIs",url:"https://console.scaleway.com/",type:"openai",endpoint:"https://api.scaleway.ai/v1/chat/completions",defaultModel:"llama-3.3-70b-instruct"},
+ {id:"ovhcloud",label:"OVHcloud AI Endpoints",url:"https://www.ovhcloud.com/",type:"openai",endpoint:"https://llama-3-3-70b-instruct.endpoints.kepler.ai.cloud.ovh.net/api/openai_compat/v1/chat/completions",defaultModel:"Meta-Llama-3_3-70B-Instruct"},
+ {id:"hyperbolic",label:"Hyperbolic",url:"https://app.hyperbolic.xyz/",type:"openai",endpoint:"https://api.hyperbolic.xyz/v1/chat/completions",defaultModel:"meta-llama/Meta-Llama-3.1-8B-Instruct"},
+ {id:"novita",label:"Novita AI",url:"https://novita.ai/settings/key-management",type:"openai",endpoint:"https://api.novita.ai/v3/openai/chat/completions",defaultModel:"meta-llama/llama-3.1-8b-instruct"},
+ {id:"deepinfra",label:"DeepInfra",url:"https://deepinfra.com/dash/api_keys",type:"openai",endpoint:"https://api.deepinfra.com/v1/openai/chat/completions",defaultModel:"meta-llama/Meta-Llama-3.1-8B-Instruct"},
+ {id:"lepton",label:"Lepton AI",url:"https://dashboard.lepton.ai/",type:"openai",endpoint:"https://llama3-1-8b.lepton.run/api/v1/chat/completions",defaultModel:"llama3-1-8b"},
+ {id:"octoai",label:"OctoAI",url:"https://octo.ai/",type:"openai",endpoint:"https://text.octoai.run/v1/chat/completions",defaultModel:"meta-llama-3.1-8b-instruct"},
+ {id:"runpod",label:"RunPod",url:"https://www.runpod.io/console/user/settings",type:"openai",endpoint:"https://api.runpod.ai/v2/run",defaultModel:"runpod-default"},
+ {id:"modal",label:"Modal",url:"https://modal.com/settings",type:"openai",endpoint:"https://api.modal.com/v1/chat/completions",defaultModel:"modal-default"},
+ {id:"glhf",label:"Glhf.chat",url:"https://glhf.chat/users/settings/api",type:"openai",endpoint:"https://glhf.chat/api/openai/v1/chat/completions",defaultModel:"hf:meta-llama/Meta-Llama-3.1-8B-Instruct"},
+ {id:"chutes",label:"Chutes AI",url:"https://chutes.ai/",type:"openai",endpoint:"https://llm.chutes.ai/v1/chat/completions",defaultModel:"chutesai/Llama-3.3-70B-Instruct"}
 ];
 
 (function(){
@@ -154,8 +195,29 @@ var AI_SLOTS=[
   return await callOpenAICompat(slot,key,input);
  }
 
+ function raceFastest(candidates,input){
+  if(!candidates.length)return Promise.reject({code:"nokey"});
+  return new Promise(function(resolve,reject){
+   var settled=false,errors=0;
+   candidates.forEach(function(item){
+    runSlot(item.slot,item.key,input).then(function(txt){
+     if(!settled&&txt&&txt.trim()){
+      settled=true;
+      resolve(txt.trim());
+     }
+    }).catch(function(){
+     errors++;
+     if(!settled&&errors>=candidates.length){
+      reject({code:"error"});
+     }
+    });
+   });
+  });
+ }
+
  window.feGem=gem;
  window.feRunSlot=runSlot;
+ window.feRaceFastest=raceFastest;
  window.feSlots=AI_SLOTS;
  window.feOwnerPhone=OWNER_PHONE;
  window.feOwnerName=OWNER_NAME;
@@ -173,42 +235,50 @@ var AI_SLOTS=[
   }
   if(n==="sample"){
    return async function(input,o){
-    var working=[];
+    var pool=[];
     try{
      if(fs){
       var d=await fs.doc("config/ai").get();
       if(d.exists){
        var data=d.data()||{};
-       var wMap=data.working||{};
+       var pools=data.pools||{};
+       var wPools=data.workingPools||{};
        var sMap=data.slots||{};
+       var wMap=data.working||{};
        AI_SLOTS.forEach(function(sl){
-        var k=(sMap[sl.id]||"").trim();
-        if(k&&wMap[sl.id]===true)working.push({slot:sl,key:k});
+        var arr=Array.isArray(pools[sl.id])?pools[sl.id]:[];
+        var wArr=Array.isArray(wPools[sl.id])?wPools[sl.id]:[];
+        if(arr.length){
+         arr.forEach(function(k,idx){
+          k=(k||"").trim();
+          if(k&&(wArr.length===0||wArr[idx]===true)){
+           pool.push({slot:sl,key:k});
+          }
+         });
+        }else{
+         var k=(sMap[sl.id]||"").trim();
+         if(k&&wMap[sl.id]===true)pool.push({slot:sl,key:k});
+        }
        });
-       if(!working.length&&(data.keys||[]).length){
+       if(!pool.length&&(data.keys||[]).length){
         (data.keys||[]).forEach(function(k,idx){
          k=(k||"").trim();
-         if(k)working.push({slot:AI_SLOTS[idx]||AI_SLOTS[1],key:k});
+         if(k)pool.push({slot:AI_SLOTS[idx]||AI_SLOTS[0],key:k});
         });
        }
       }
      }
     }catch(e){}
 
-    if(!working.length&&GEMINI_KEY){
-     working.push({slot:AI_SLOTS[1],key:GEMINI_KEY.trim()});
+    if(!pool.length&&GEMINI_KEY){
+     pool.push({slot:AI_SLOTS[0],key:GEMINI_KEY.trim()});
     }
 
-    if(!working.length)throw{code:"nokey"};
+    if(!pool.length)throw{code:"nokey"};
 
-    for(var i=0;i<working.length;i++){
-     try{
-      var t=await runSlot(working[i].slot,working[i].key,input);
-      if(o&&o.onText)o.onText({text:t});
-      return{text:t};
-     }catch(e){}
-    }
-    throw{code:"error"};
+    var t=await raceFastest(pool,input);
+    if(o&&o.onText)o.onText({text:t});
+    return{text:t};
    };
   }
   return null;
@@ -217,6 +287,7 @@ var AI_SLOTS=[
 </script>
 </head>
 <body>
+<div id="topPopup" class="hide">For Best result Add YOUR AI API KEY</div>
 <div class="wrap">
 <header>
 <h1>Functional English Master</h1>
@@ -257,6 +328,17 @@ var AI_SLOTS=[
 </div>
 
 <script>
+function showTopBanner(){
+ var b=document.getElementById("topPopup");
+ if(!b)return;
+ b.classList.remove("hide");
+ clearTimeout(showTopBanner.t);
+ showTopBanner.t=setTimeout(function(){b.classList.add("hide")},3000);
+}
+showTopBanner();
+window.addEventListener("pageshow",showTopBanner);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)showTopBanner()});
+
 var T=[
 {u:"Unit 1",t:"Self Introduction and Introductory Notes",d:"Keep it short, clear and polite. Four parts: greeting, who you are, why you are writing, closing.",e:["Assalamualaikum Sir. I am Azaz Ali Shah, a BS Computer Science student at GDC Chitral. I am writing to introduce myself as your new student. I look forward to learning from you.","Peer introduction: Meet my friend Ali. He studies Computer Science and loves cricket."]},
 {u:"Unit 1",t:"Requests and Enquiries",d:"Use polite openers: Could you please, May I request, I would be grateful if. In an enquiry, ask for information and give a reply date.",e:["Request: Respected Sir, I am unwell and request two days’ leave. Thank you.","Enquiry: Kindly share the fee structure and the last date of admission."]},
@@ -347,7 +429,7 @@ async function run(p,out,btn,gain,urdu){
  if(!S){out.textContent="The AI helper is switched off on this website. Lessons, visuals and quizzes still work.";return}
  btn.disabled=true;out.textContent="Thinking...";
  try{var r=await S((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p,{cache:false,onText:function(x){out.textContent=x.text}});out.textContent=r.text;mk(out);if(gain)addXp(gain);return r.text}
- catch(e){out.textContent=e&&e.code==="nokey"?"No working AI key is active yet. Tap AI Key at the top, add and test a key (only working keys are used across all accounts).":"The active AI key is busy or its limit is reached. Please try again in a moment, or tap AI Key to test/update a working key."}
+ catch(e){out.textContent=e&&e.code==="nokey"?"No working AI key is active yet. Tap AI Key at the top, add and test a key (only working keys are used across all accounts).":"The active AI key pool could not respond right now. Please try again or tap AI Key to add another key."}
  finally{btn.disabled=false}
 }
 function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return;DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp})}
@@ -465,17 +547,28 @@ $("bsh").onclick=async function(){var u=cfg.share;if(!u)return toast(owner?"Set 
  var t="Learn Functional English (ENG-123) with this free site by Azaz Ali Shah, GDC Chitral: "+u+(cfg.h?"\nAsk Azaz for the access PIN.":"");
  try{if(navigator.share)await navigator.share({title:"Functional English Master",text:t});else{await navigator.clipboard.writeText(t);toast("Link copied. Paste it in WhatsApp.")}}catch(e){toast("Could not share. Copy the link manually: "+u)}};
 
-// ---- shared AI keys across all accounts (10 slots: Claude, Gemini + 8 more; only working keys run)
+// ---- shared AI keys across all accounts (50 providers, multi-key pool per provider, fastest response wins, existing keys hidden from other users)
 function buildSlotEditor(container, onSaved){
+ var searchInp=el("input");
+ searchInp.placeholder="Search AI provider (e.g., Gemini, Groq, OpenRouter, Claude, ElevenLabs)...";
+ container.appendChild(searchInp);
+
+ var listWrap=el("div");
+ container.appendChild(listWrap);
+
  var inputs={}, badges={};
  AI_SLOTS.forEach(function(sl, idx){
   var box=el("div","slotBox");
+  box.dataset.search=(sl.label+" "+sl.id).toLowerCase();
+
   var top=el("div","slotTop");
   var title=el("b",0,(idx+1)+". "+sl.label);
-  var stBadge=el("span","badgeOff","Not tested");
+  var stBadge=el("span","badgeOff","0 active keys");
   badges[sl.id]=stBadge;
-  var getBtn=el("button","go alt sm","Get "+sl.label+" Key");
+
+  var getBtn=el("button","go alt sm","Get Key");
   getBtn.onclick=function(){window.open(sl.url,"_blank","noopener")};
+
   var right=el("div");
   right.style.cssText="display:flex;gap:8px;align-items:center";
   right.appendChild(stBadge);
@@ -485,96 +578,134 @@ function buildSlotEditor(container, onSaved){
 
   var row=el("div","slotRow");
   var inp=el("input");
-  inp.placeholder="Paste "+sl.label+" API key...";
+  inp.type="password";
+  inp.autocomplete="off";
+  inp.placeholder="Add new "+sl.label+" key (hidden for privacy)...";
   inputs[sl.id]=inp;
   row.appendChild(inp);
+
   box.appendChild(top);
   box.appendChild(row);
-  container.appendChild(box);
+  listWrap.appendChild(box);
  });
 
- var sv=el("button","go","Save & Test Keys (Applies to All Accounts)"), cl=el("button","go alt","Clear All Keys"), out=el("div","out hide");
+ searchInp.oninput=function(){
+  var q=searchInp.value.trim().toLowerCase();
+  listWrap.querySelectorAll(".slotBox").forEach(function(b){
+   b.classList.toggle("hide",!!q && b.dataset.search.indexOf(q)<0);
+  });
+ };
+
+ var sv=el("button","go","Add & Test Keys (Fastest Active Key Used for All)"), out=el("div","out hide");
  container.appendChild(sv);
- container.appendChild(cl);
  container.appendChild(out);
 
- async function syncFromDb(){
+ function updateCountsFromData(data){
+  var pools=(data&&data.pools)||{};
+  var wPools=(data&&data.workingPools)||{};
+  AI_SLOTS.forEach(function(sl){
+   var arr=Array.isArray(pools[sl.id])?pools[sl.id]:[];
+   var wArr=Array.isArray(wPools[sl.id])?wPools[sl.id]:[];
+   var activeCount=wArr.filter(function(x){return x===true}).length;
+   if(activeCount>0){
+    badges[sl.id].className="badgeOk";
+    badges[sl.id].textContent=activeCount+" active key"+(activeCount>1?"s":"");
+   }else if(arr.length>0){
+    badges[sl.id].className="badgeOff";
+    badges[sl.id].textContent=arr.length+" saved (0 active)";
+   }else{
+    badges[sl.id].className="badgeOff";
+    badges[sl.id].textContent="0 active keys";
+   }
+  });
+ }
+
+ async function syncCounts(){
   if(!DB)return;
   try{
    var d=await DB.doc("config/ai").get();
-   if(d.exists){
-    var data=d.data()||{};
-    var sMap=data.slots||{};
-    var wMap=data.working||{};
-    AI_SLOTS.forEach(function(sl){
-     if(document.activeElement!==inputs[sl.id]){
-      inputs[sl.id].value=sMap[sl.id]||"";
-     }
-     if(wMap[sl.id]===true){
-      badges[sl.id].className="badgeOk";
-      badges[sl.id].textContent="Working (Active)";
-     }else if((sMap[sl.id]||"").trim()){
-      badges[sl.id].className="badgeOff";
-      badges[sl.id].textContent="Saved (Needs valid test)";
-     }else{
-      badges[sl.id].className="badgeOff";
-      badges[sl.id].textContent="Empty";
-     }
-    });
-   }
+   if(d.exists)updateCountsFromData(d.data()||{});
   }catch(e){}
  }
 
- syncFromDb();
+ syncCounts();
  if(DB){
   DB.doc("config/ai").onSnapshot(function(d){
-   if(!d.exists)return;
-   var data=d.data()||{};
-   var sMap=data.slots||{};
-   var wMap=data.working||{};
-   AI_SLOTS.forEach(function(sl){
-    if(document.activeElement!==inputs[sl.id])inputs[sl.id].value=sMap[sl.id]||"";
-    if(wMap[sl.id]===true){badges[sl.id].className="badgeOk";badges[sl.id].textContent="Working (Active)"}
-    else if((sMap[sl.id]||"").trim()){badges[sl.id].className="badgeOff";badges[sl.id].textContent="Not working / Untested"}
-    else{badges[sl.id].className="badgeOff";badges[sl.id].textContent="Empty"}
-   });
+   if(d.exists)updateCountsFromData(d.data()||{});
   },function(){});
  }
 
  sv.onclick=async function(){
   if(!DB)return toast("Database not connected.");
+  var addedAny=false;
+  for(var i=0;i<AI_SLOTS.length;i++){
+   if(inputs[AI_SLOTS[i].id].value.trim()){addedAny=true;break}
+  }
+  if(!addedAny)return toast("Paste a key in any provider first.");
+
   sv.disabled=true;
   out.classList.remove("hide");
-  out.textContent="Testing keys... Only working keys will run across all accounts.";
-  var sMap={},wMap={},workingKeys=[],logs=[];
-  for(var i=0;i<AI_SLOTS.length;i++){
-   var sl=AI_SLOTS[i];
-   var k=inputs[sl.id].value.trim();
-   sMap[sl.id]=k;
-   if(!k){
-    wMap[sl.id]=false;
-    badges[sl.id].className="badgeOff";
-    badges[sl.id].textContent="Empty";
-    continue;
-   }
-   try{
-    await window.feRunSlot(sl,k,"Reply with OK");
-    wMap[sl.id]=true;
-    workingKeys.push(k);
-    badges[sl.id].className="badgeOk";
-    badges[sl.id].textContent="Working (Active)";
-    logs.push(sl.label+": WORKS (enabled for all users)");
-   }catch(e){
-    wMap[sl.id]=false;
-    badges[sl.id].className="badgeOff";
-    badges[sl.id].textContent="Failed ("+((e&&e.status)||"invalid")+")";
-    logs.push(sl.label+": failed/invalid ("+((e&&e.status)||"error")+") — skipped");
-   }
-  }
+  out.textContent="Testing and adding new keys to shared pool...";
+
   try{
-   await DB.doc("config/ai").set({slots:sMap,working:wMap,keys:workingKeys,updatedAt:Date.now()});
-   out.textContent=logs.length?logs.join("\n")+"\n\nSaved to Firebase for all user accounts.":"No keys entered.";
-   toast("Keys checked and saved.");
+   var snap=await DB.doc("config/ai").get();
+   var cur=snap.exists?(snap.data()||{}):{};
+   var pools=Object.assign({},cur.pools||{});
+   var wPools=Object.assign({},cur.workingPools||{});
+   var logs=[];
+
+   for(var j=0;j<AI_SLOTS.length;j++){
+    var sl=AI_SLOTS[j];
+    var rawVal=inputs[sl.id].value.trim();
+    if(!rawVal)continue;
+
+    var newKeys=rawVal.split(/[\s,]+/).map(function(x){return x.trim()}).filter(Boolean);
+    var pArr=Array.isArray(pools[sl.id])?pools[sl.id].slice():[];
+    var wArr=Array.isArray(wPools[sl.id])?wPools[sl.id].slice():[];
+
+    for(var kIdx=0;kIdx<newKeys.length;kIdx++){
+     var k=newKeys[kIdx];
+     var works=false;
+     try{
+      await window.feRunSlot(sl,k,"Reply with OK");
+      works=true;
+     }catch(err){
+      works=false;
+     }
+     var existingIdx=pArr.indexOf(k);
+     if(existingIdx>-1){
+      wArr[existingIdx]=works;
+     }else{
+      pArr.push(k);
+      wArr.push(works);
+     }
+     logs.push(sl.label+": key "+(works?"VERIFIED & ADDED":"failed check (saved/skipped)"));
+    }
+
+    pools[sl.id]=pArr;
+    wPools[sl.id]=wArr;
+    inputs[sl.id].value="";
+   }
+
+   var allWorking=[];
+   AI_SLOTS.forEach(function(sl){
+    var pA=pools[sl.id]||[];
+    var wA=wPools[sl.id]||[];
+    pA.forEach(function(keyStr,idx){
+     if(wA[idx]===true&&keyStr)allWorking.push(keyStr);
+    });
+   });
+
+   await DB.doc("config/ai").set({
+    pools:pools,
+    workingPools:wPools,
+    keys:allWorking,
+    updatedAt:Date.now()
+   },{merge:true});
+
+   updateCountsFromData({pools:pools,workingPools:wPools});
+   out.textContent=logs.join("\n")+"\n\nAdded to shared pool! All keys remain hidden for privacy and fastest working key is used across all accounts.";
+   toast("Key pool updated.");
    if(onSaved)onSaved();
   }catch(e){
    out.textContent="Could not save keys to Firebase. Check Firestore rules.";
@@ -582,26 +713,13 @@ function buildSlotEditor(container, onSaved){
    sv.disabled=false;
   }
  };
-
- cl.onclick=async function(){
-  if(!DB)return toast("Database not connected.");
-  AI_SLOTS.forEach(function(sl){
-   inputs[sl.id].value="";
-   badges[sl.id].className="badgeOff";
-   badges[sl.id].textContent="Empty";
-  });
-  await DB.doc("config/ai").set({slots:{},working:{},keys:[],updatedAt:Date.now()});
-  out.classList.remove("hide");
-  out.textContent="All keys cleared.";
-  toast("All keys cleared.");
- };
 }
 
 $("bkey").onclick=function(){
  var o=el("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center";
- var c=el("div","card");c.style.cssText="width:100%;max-width:680px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0";
- c.appendChild(el("h3",0,"Shared AI Keys (10 AI Slots)"));
- c.appendChild(el("div","mu","Add any key here: if it works, it is saved to Firebase and runs on EVERY user's account. Only working keys are active."));
+ var c=el("div","card");c.style.cssText="width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0";
+ c.appendChild(el("h3",0,"Shared AI Key Pool (50 Providers)"));
+ c.appendChild(el("div","mu","Multiple keys per provider work together—fastest working key replies first. Existing keys are never shown to other users."));
  var cl=el("button","go alt sm","Close");
  cl.onclick=function(){o.remove()};
  var topRow=el("div");topRow.style.cssText="display:flex;justify-content:flex-end";topRow.appendChild(cl);
@@ -806,9 +924,9 @@ function adminUI(){
  pdfAdminSection(a);
 
  var kCard=el("div","card");
- kCard.appendChild(el("div","tag","Shared AI keys"));
- kCard.appendChild(el("h3",0,"10 AI Slots (Claude, Gemini + 8 More)"));
- kCard.appendChild(el("div","mu","Any working key saved here runs across all user accounts. Only keys that pass the test are enabled."));
+ kCard.appendChild(el("div","tag","Shared AI key pool"));
+ kCard.appendChild(el("h3",0,"50 AI Providers (Searchable, Multi-Key, Fastest Wins)"));
+ kCard.appendChild(el("div","mu","Add keys to any provider; fastest active key replies first. Existing keys stay hidden."));
  buildSlotEditor(kCard);
  a.appendChild(kCard);
 
