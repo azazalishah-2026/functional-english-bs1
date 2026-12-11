@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Functional English Master</title>
-<meta name="claude:search" content="Functional English (ENG-123) learning app in English. Step-by-step learning path where topics unlock in order, each with definition, examples, listening and a check, animated visual lessons, quick quiz, AI practice questions and a paragraph checker. Has an access PIN, phone and password login, and an owner panel. Made by a student of GDC Chitral.">
+<meta name="claude:search" content="Functional English (ENG-123) learning app in English. Step-by-step learning path where all topics are open to practise, each with definition, examples, listening and a check, animated visual lessons, quick quiz, AI practice questions and a paragraph checker. Has an access PIN, phone and password login, and an owner panel. Made by a student of GDC Chitral.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6577;--ac:#4f46e5;--ac2:#0ea5e9;--bd:#e3e6ef;--ok:#16a34a;--bad:#dc2626;--dep:#f59e0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -60,7 +60,7 @@ nav button{border-radius:99px}
 .vz.i{background:#bae6fd}.vz.d{background:#fcd34d}.vz.k{background:#e5e7eb}.vz.c0{background:#c7d2fe}.vz.c1{background:#fbcfe8}.vz.c2{background:#bbf7d0}.vz.c3{background:#fde68a}.vz.c4{background:#fecaca}
 @keyframes vzin{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
 .pbar{height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin:8px 0}.pfill{height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .8s}
-.path{cursor:pointer;padding:12px 14px}.path.lock{opacity:.55}
+.path{cursor:pointer;padding:12px 14px}
 .slotBox{border:1px solid var(--bd);background:var(--bg);border-radius:12px;padding:10px;margin-top:10px}
 .slotTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .slotRow{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
@@ -74,6 +74,9 @@ nav button{border-radius:99px}
 <script>
 /* ===== OWNER SETTINGS: paste your values here ===== */
 var FIREBASE_CONFIG={apiKey:"AIzaSyAKBM2yTNVitDckw1hSod7Ph9fEl55IKoQ",authDomain:"functional-english-bs1.firebaseapp.com",projectId:"functional-english-bs1",storageBucket:"functional-english-bs1.firebasestorage.app",messagingSenderId:"874795403455",appId:"1:874795403455:web:bdb930af943a1050745e0a"};
+var OWNER_NAME="Azaz Ali Shah";
+var OWNER_PHONE="03413914381";
+var OWNER_DEFAULT_PASS="azaz@@12";
 var GEMINI_KEY=""; /* optional free key from aistudio.google.com; leave empty to switch AI off */
 /* ================================================= */
 
@@ -95,17 +98,6 @@ var AI_SLOTS=[
  try{if(FIREBASE_CONFIG.projectId!=="PASTE"){firebase.initializeApp(FIREBASE_CONFIG);fs=firebase.firestore()}}catch(e){}
  var me=localStorage.getItem("fe_uid");
  if(!me){me="u"+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("fe_uid",me)}
- var admin=false;
- async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fe-admin-"+s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
- async function adminCheck(){
-  if(location.hash!=="#admin"||!fs)return;
-  var pw=prompt("Admin password (the first password you enter becomes the admin password):");
-  if(!pw)return;
-  var h=await sha(pw),d=await fs.doc("config/admin").get();
-  if(!d.exists){await fs.doc("config/admin").set({h:h});admin=true}
-  else admin=(d.data().h===h);
-  if(!admin)alert("Wrong admin password.");
- }
 
  var GEM_MODELS=["gemini-flash-latest","gemini-3.5-flash","gemini-2.5-flash"];
  async function gem(key,input){
@@ -165,10 +157,20 @@ var AI_SLOTS=[
  window.feGem=gem;
  window.feRunSlot=runSlot;
  window.feSlots=AI_SLOTS;
+ window.feOwnerPhone=OWNER_PHONE;
+ window.feOwnerName=OWNER_NAME;
+ window.feOwnerDefaultPass=OWNER_DEFAULT_PASS;
 
  window.claude={use:async function(n){
   if(n==="db")return fs;
-  if(n==="user"){await adminCheck();return{isOwner:async function(){return admin},id:async function(){return me}}}
+  if(n==="user"){
+   return{
+    isOwner:async function(){
+     try{var s=JSON.parse(localStorage.getItem("fe_sess")||"null");return !!(s&&(s.role==="owner"||s.p===OWNER_PHONE));}catch(e){return false;}
+    },
+    id:async function(){return me;}
+   };
+  }
   if(n==="sample"){
    return async function(input,o){
     var working=[];
@@ -370,19 +372,41 @@ function authScreen(mode){
   if(pw.value.length<6)return er.textContent="Password must be at least 6 characters.";
   if(reg&&n.length<2)return er.textContent="Enter your name.";
   b.disabled=true;
-  try{var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
+  try{
+   var pid=await pidOf(p),d=await DB.doc("logins/"+pid).get();
+   if(p===OWNER_PHONE&&!reg){
+    var oData=d.exists?d.data():null;
+    var okOwner=false;
+    if(oData&&oData.s&&oData.h){
+     okOwner=(await kdf(pw.value,oData.s)===oData.h);
+    }else{
+     okOwner=(pw.value===OWNER_DEFAULT_PASS);
+    }
+    if(!okOwner)return er.textContent="Wrong admin/owner password.";
+    var s0=(oData&&oData.s)||rnd();
+    var h0=await kdf(pw.value,s0);
+    var oName=(oData&&oData.n)||OWNER_NAME;
+    await DB.doc("logins/"+pid).set({s:s0,h:h0,n:oName,xp:oData?(oData.xp||0):0,done:oData?(oData.done||[]):[],role:"owner"},{merge:true});
+    await pf({n:oName,p:p,i:pid,t:Date.now(),xp:oData?(oData.xp||0):0,role:"owner"});
+    xp=oData?(oData.xp||0):0;
+    done=oData?(oData.done||[]):[];
+    owner=true;
+    uid=pid;
+    enter({pid:pid,h:h0,n:oName,p:p,role:"owner"});
+    return;
+   }
    if(reg){if(d.exists)return er.textContent="This phone number is already registered. Please log in.";
-    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];enter({pid:pid,h:h,n:n,p:p})}
+    var s=rnd(),h=await kdf(pw.value,s);await DB.doc("logins/"+pid).set({s:s,h:h,n:n,xp:0});await pf({n:n,p:p,i:pid,t:Date.now(),xp:0});xp=0;done=[];owner=false;uid=pid;enter({pid:pid,h:h,n:n,p:p})}
    else{if(!d.exists)return er.textContent="No account found. Please sign up first.";var D=d.data(),h2=await kdf(pw.value,D.s);
-    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p})}
+    if(h2!==D.h)return er.textContent="Wrong password.";xp=D.xp||0;done=D.done||[];owner=(D.role==="owner");uid=pid;pf({n:D.n,p:p,i:pid,t:Date.now(),xp:xp});enter({pid:pid,h:h2,n:D.n,p:p,role:D.role||"user"})}
   }catch(e){er.textContent="Could not reach the server. Check your internet connection and try again."}
   finally{b.disabled=false}
  };
  (reg?[nm,ph,pw,b,sw,er]:[ph,pw,b,sw,er]).forEach(function(n){c.appendChild(n)});
 }
 function enter(s){sess=s;ls("fe_sess",JSON.stringify(s));watch();render()}
-function watch(){if(unS)unS();unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
-function logout(){if(unS)unS();sess=null;sus=false;ls("fe_sess",null);render()}
+function watch(){if(unS)unS();if(owner)return;unS=DB.doc("suspended/"+sess.pid).onSnapshot(function(d){sus=d.exists&&!!d.data().on;render()},function(){})}
+function logout(){if(unS)unS();sess=null;owner=false;sus=false;ls("fe_sess",null);render()}
 $("bout").onclick=logout;
 
 function render(){
@@ -393,7 +417,7 @@ function render(){
  if(sus)return msg("Your account has been suspended by the owner.","Log out");
  showApp();
 }
-function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner view":"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.toggle("hide",owner);if(!ready){ready=true;build()}else{refreshTopicsUI()}}
+function showApp(){$("gate").classList.add("hide");$("app").classList.remove("hide");$("who").textContent=owner?"Owner: "+(sess&&sess.n?sess.n:OWNER_NAME):"Hi, "+sess.n;$("xp").textContent=xp+" XP";$("bout").classList.remove("hide");if(!ready){ready=true;build()}else{refreshTopicsUI();if(owner&&!document.querySelector('#nav button[data-t="admin"]')){var ab=el("button","","Admin");ab.dataset.t="admin";ab.onclick=function(){show("admin")};$("nav").appendChild(ab);adminUI()}}}
 
 // ---- app
 function show(id){document.querySelectorAll("#app section").forEach(function(s){s.classList.toggle("hide",s.id!==id)});document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===id)});window.scrollTo({top:0,behavior:"smooth"})}
@@ -737,13 +761,47 @@ function pdfAdminSection(container){
 var PR=[],SU={};
 function adminUI(){
  var a=$("admin");a.textContent="";var c=el("div","card");a.appendChild(c);c.appendChild(el("div","tag","Owner controls"));
+
+ c.appendChild(el("h3",0,"Change Owner / Admin Password"));
+ c.appendChild(el("div","mu","Update the login password for Owner account ("+OWNER_PHONE+")."));
+ var opw=el("input");opw.type="password";opw.placeholder="New Admin password (6+ characters)";
+ var spw=el("button","go","Update Admin Password");
+ spw.onclick=async function(){
+  var np=opw.value;
+  if(!np||np.length<6)return toast("Password must be at least 6 characters.");
+  if(!DB)return toast("Database not connected.");
+  try{
+   var opid=await pidOf(OWNER_PHONE);
+   var s=rnd(),h=await kdf(np,s);
+   var curSnap=await DB.doc("logins/"+opid).get();
+   var curData=curSnap.exists?curSnap.data():{};
+   await DB.doc("logins/"+opid).set({
+    s:s,
+    h:h,
+    n:curData.n||OWNER_NAME,
+    xp:curData.xp||0,
+    done:curData.done||[],
+    role:"owner"
+   },{merge:true});
+   if(sess&&sess.p===OWNER_PHONE){
+    sess.h=h;
+    sess.role="owner";
+    ls("fe_sess",JSON.stringify(sess));
+   }
+   opw.value="";
+   toast("Admin password updated.");
+  }catch(e){
+   toast("Could not update password.");
+  }
+ };
+
  c.appendChild(el("h3",0,"Access PIN"));c.appendChild(el("div","mu","Friends must enter this PIN before they can sign up or log in. Changing it locks everyone out until they enter the new one."));
  var pi=el("input");pi.type="text";pi.placeholder="New PIN (4+ characters)";var sp=el("button","go","Save PIN"),rp=el("button","go alt","Remove PIN");
  sp.onclick=async function(){if(pi.value.length<4)return toast("PIN must be at least 4 characters.");var s=rnd();cfg={s:s,h:await kdf(pi.value,s),share:cfg.share||""};await DB.doc("config/main").set(cfg);pi.value="";toast("PIN changed.")};
  rp.onclick=async function(){cfg={share:cfg.share||""};await DB.doc("config/main").set(cfg);toast("PIN removed. Anyone with the link can sign up.")};
  var si=el("input");si.placeholder="Paste your artifact share link here";si.value=cfg.share||"";var ss=el("button","go","Save share link");
  ss.onclick=async function(){cfg.share=si.value.trim();await DB.doc("config/main").set(cfg);toast("Share link saved.")};
- [pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
+ [opw,spw,pi,sp,rp,el("h3",0,"Share link"),si,ss].forEach(function(n){c.appendChild(n)});
 
  pdfAdminSection(a);
 
@@ -762,7 +820,7 @@ function adminUI(){
  if(DB){DB.collection("profiles").onSnapshot(function(s){PR=s.docs;draw()});DB.collection("suspended").onSnapshot(function(s){SU={};s.docs.forEach(function(d){if(d.data().on)SU[d.id]=1});draw()})}
 }
 
-// ---- learning path
+// ---- learning path (all chapters open for practice)
 var done=[];try{done=JSON.parse(ls('fe_done')||'[]')}catch(e){}
 var K=[
 ['Which is the correct order of a self-introduction?','Greeting, name, background, interests, goal, closing','Goal, closing, name, greeting','Interests, closing, greeting, name','Move from general to specific.'],
@@ -802,19 +860,19 @@ function mkQ(k){var o=[k[1],k[2],k[3]].map(function(x,i){return{t:x,c:!i}}).sort
 K.forEach(function(k){Q.push(mkQ(k))});
 T=[0,24,1,2,4,19,20,21,22,5,23,3,6,26,27,7,8,28,9,10,11,25,29,30,12,13,14,15,16,17,18].map(function(i){return T[i]});
 function saveDone(){ls('fe_done',JSON.stringify(done));if(owner||!sess||!DB)return;DB.doc('logins/'+sess.pid).update({done:done}).catch(function(){})}
-function unlocked(i){return owner||i===0||done.indexOf(T[i-1].id)>-1}
+function unlocked(i){return true}
 function lvl(){return xp<60?'Beginner':xp<200?'Learner':xp<500?'Scholar':'Master'}
 function say(s){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 function pathUI(){var L=$('learn');L.textContent='';
  var hd=el('div','card'),n=done.length,pc=Math.round(n/T.length*100);
- hd.appendChild(el('div','tag','Your learning path'));hd.appendChild(el('h3',0,n+' of '+T.length+' topics mastered | Level: '+lvl()));
+ hd.appendChild(el('div','tag','All chapters open for practice'));hd.appendChild(el('h3',0,n+' of '+T.length+' topics mastered | Level: '+lvl()));
  var bar=el('div','pbar'),fl=el('div','pfill');fl.style.width=pc+'%';bar.appendChild(fl);hd.appendChild(bar);
- hd.appendChild(el('div','mu','Go in order: read the definition, listen to the examples, pass the check, and the next topic unlocks. Then test yourself in the Quiz tab, practise with AI, and watch the Visual lessons.'));L.appendChild(hd);
+ hd.appendChild(el('div','mu','Tap any topic or chapter to read, listen, pass the check, or practise with AI—all topics are open.'));L.appendChild(hd);
  var u='';
  T.forEach(function(t,i){if(t.u!==u){u=t.u;L.appendChild(el('div','tag',u))}
-  var ok=unlocked(i),dn=done.indexOf(t.id)>-1,r=el('div','card path'+(ok?'':' lock'));
-  r.appendChild(el('b',0,(dn?'✅ ':ok?'▶️ ':'🔒 ')+(i+1)+'. '+t.t));
-  r.onclick=function(){ok?openT(i):toast('Finish the previous topic first.')};L.appendChild(r)})}
+  var dn=done.indexOf(t.id)>-1,r=el('div','card path');
+  r.appendChild(el('b',0,(dn?'✅ ':'▶️ ')+(i+1)+'. '+t.t));
+  r.onclick=function(){openT(i)};L.appendChild(r)})}
 function openT(i){var t=T[i],L=$('learn');L.textContent='';window.scrollTo({top:0});
  var bk=el('button','go alt sm','← Back to path');bk.onclick=pathUI;L.appendChild(bk);
  var c=el('div','card');c.style.marginTop='10px';c.appendChild(el('div','tag',t.u+' | Topic '+(i+1)+' of '+T.length));var h=el('h3',0,t.t);mk(h);c.appendChild(h);
@@ -822,7 +880,7 @@ function openT(i){var t=T[i],L=$('learn');L.textContent='';window.scrollTo({top:
  c.appendChild(el('div','tag','2. Examples (tap the speaker to listen)'));
  t.e.forEach(function(e){var r=el('div','ex'),s=el('span',0,e);mk(s);var b=el('button','go alt sm','🔊');b.style.marginLeft='8px';b.onclick=function(){say(e)};r.appendChild(s);r.appendChild(b);c.appendChild(r)});
  var eb=el('button','go alt','Explain in simple words'),eo=el('div','out hide');eb.onclick=function(){run('Explain this topic very simply for a beginner, with 2 easy examples: '+t.t+'. '+t.d,eo,eb,2)};c.appendChild(eb);c.appendChild(eo);
- c.appendChild(el('div','tag','3. Check yourself to unlock the next topic'));
+ c.appendChild(el('div','tag','3. Check yourself'));
  var tb=el('div');c.appendChild(tb);
  function ask(){tb.textContent='';var q=mkQ(t.k),fin=false,ex=el('div','out hide'),qq=el('div','q',q.q);mk(qq);tb.appendChild(qq);
   q.o.forEach(function(o,j){var b=el('button','opt',o);b.onclick=function(){if(fin)return;
@@ -869,7 +927,6 @@ function visUI(){var V=$('vis');
 // ---- boot
 (async function(){
  try{DB=await claude.use("db")}catch(e){}
- try{U=await claude.use("user");owner=U?!!(await U.isOwner()):false;uid=U&&U.id?await U.id():""}catch(e){}
  try{S=await claude.use("sample")}catch(e){}
  try{sess=JSON.parse(ls("fe_sess")||"null")}catch(e){}
  if(DB){await new Promise(function(res){var f=false;DB.doc("config/main").onSnapshot(function(s){cfg=s.exists?s.data():{};if(!f){f=true;res()}else if(ready||!owner)render()},function(){if(!f){f=true;res()}});setTimeout(function(){if(!f){f=true;res()}},8000)})}
@@ -885,7 +942,22 @@ function visUI(){var V=$('vis');
    if(ready)refreshTopicsUI();
   },function(){});
  }
- if(!owner&&DB&&sess){try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}}
+ if(sess&&(sess.role==="owner"||sess.p===OWNER_PHONE)){
+  owner=true;
+  uid=sess.pid||"";
+  if(DB&&sess.pid){
+   try{
+    var od=await DB.doc("logins/"+sess.pid).get();
+    if(od.exists){
+     if(od.data().h&&sess.h&&od.data().h!==sess.h){sess=null;owner=false;ls("fe_sess",null)}
+     else{xp=od.data().xp||0;done=od.data().done||[]}
+    }
+   }catch(e){}
+  }
+ }else if(DB&&sess){
+  uid=sess.pid||"";
+  try{var d=await DB.doc("logins/"+sess.pid).get();if(!d.exists||d.data().h!==sess.h)sess=null;else{xp=d.data().xp||0;done=d.data().done||[];watch()}}catch(e){}
+ }
  render();
 })();
 </script>
