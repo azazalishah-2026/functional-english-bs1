@@ -206,6 +206,16 @@ function isKeyMarkedFailed(val){
    return async function(input,o){
     var activePool=[];
     var fallbackPool=[];
+    var seenKeys={};
+    function addCand(target,sl,k){
+     k=(k||"").trim();
+     if(!k)return;
+     var uniq=(sl?sl.id:"any")+":"+k;
+     if(seenKeys[uniq])return;
+     seenKeys[uniq]=true;
+     target.push({slot:sl||AI_SLOTS[0],key:k});
+    }
+
     try{
      if(fs){
       var d=await fs.doc("config/ai").get();
@@ -220,20 +230,18 @@ function isKeyMarkedFailed(val){
          k=(k||"").trim();
          if(!k)return;
          if(isKeyMarkedWorking(wArr[idx])){
-          activePool.push({slot:sl,key:k});
-         }else if(!isKeyMarkedFailed(wArr[idx])){
-          fallbackPool.push({slot:sl,key:k});
+          addCand(activePool,sl,k);
          }else{
-          fallbackPool.push({slot:sl,key:k});
+          addCand(fallbackPool,sl,k);
          }
         });
        });
-       if(!activePool.length&&Array.isArray(data.keys)){
+       if(Array.isArray(data.keys)){
         data.keys.forEach(function(k){
          k=(k||"").trim();
          if(!k)return;
          var guessedSlot=k.startsWith("gsk_")?AI_SLOTS[1]:k.startsWith("sk-or-")?AI_SLOTS[2]:AI_SLOTS[0];
-         activePool.push({slot:guessedSlot,key:k});
+         addCand(activePool,guessedSlot,k);
         });
        }
       }
@@ -241,10 +249,10 @@ function isKeyMarkedFailed(val){
     }catch(e){}
 
     if(!activePool.length&&!fallbackPool.length&&GEMINI_KEY){
-     activePool.push({slot:AI_SLOTS[0],key:GEMINI_KEY.trim()});
+     addCand(activePool,AI_SLOTS[0],GEMINI_KEY.trim());
     }
 
-    var candidates=activePool.length?activePool:fallbackPool;
+    var candidates=activePool.length?activePool.concat(fallbackPool):fallbackPool;
     if(!candidates.length)throw{code:"nokey"};
 
     var t=await raceFastest(candidates,input);
@@ -442,13 +450,16 @@ $("wpx").onclick=function(){$("wp").classList.add("hide")};
 // ---- AI
 async function run(p,out,btn,gain,urdu){
  out.classList.remove("hide");
- if(!S){
-  try{S=await claude.use("sample")}catch(e){}
- }
- if(!S){renderPutApiKeyNotice(out);return null}
- btn.disabled=true;out.textContent="Thinking...";
+ if(btn)btn.disabled=true;
+ out.textContent="Thinking...";
  try{
-  var r=await S((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p,{cache:false,onText:function(x){out.textContent=x.text}});
+  var runner=S;
+  if(!runner&&window.claude&&window.claude.use){
+   runner=await window.claude.use("sample");
+   if(runner)S=runner;
+  }
+  if(!runner){renderPutApiKeyNotice(out);return null}
+  var r=await runner((urdu?"You are an English-Urdu dictionary teacher. Plain text only. ":sys())+p,{cache:false,onText:function(x){out.textContent=x.text}});
   if(!r||!r.text||!r.text.trim()){renderPutApiKeyNotice(out);return null}
   out.textContent=r.text;
   mk(out);
@@ -458,7 +469,7 @@ async function run(p,out,btn,gain,urdu){
   renderPutApiKeyNotice(out);
   return null;
  }finally{
-  btn.disabled=false;
+  if(btn)btn.disabled=false;
  }
 }
 function addXp(n){xp+=n;$("xp").textContent=xp+" XP";if(owner||!sess||!DB)return;DB.doc("logins/"+sess.pid).update({xp:xp}).catch(function(){});pf({n:sess.n,p:sess.p,i:sess.pid,t:Date.now(),xp:xp})}
@@ -593,6 +604,13 @@ function renderStatusLinesWithLink(outEl, lines){
  });
 }
 
+function parseKeyList(raw){
+ return String(raw||"")
+  .split(/[\s,;\n\r]+/)
+  .map(function(x){return x.trim().replace(/^["']|["']$/g,"")})
+  .filter(function(x){return x.length>=6});
+}
+
 function buildSlotEditor(container, onSaved){
  var searchInp=el("input");
  searchInp.placeholder="Search free AI provider (e.g., Gemini, Groq, OpenRouter, Mistral)...";
@@ -634,7 +652,7 @@ function buildSlotEditor(container, onSaved){
     pArr.push(k);
     wArr.push(isRealWorking);
    }
-   statusLines.push(sl.label+": "+(isRealWorking?"ACTIVE":"Put API key for AI use"));
+   statusLines.push(sl.label+" ("+k.slice(0,6)+"...): "+(isRealWorking?"ACTIVE":"Put API key for AI use"));
   }
 
   pools[sl.id]=pArr;
@@ -654,6 +672,7 @@ function buildSlotEditor(container, onSaved){
    updatedAt:Date.now()
   },{merge:true});
 
+  try{S=await window.claude.use("sample")}catch(e){}
   updateCountsFromData({pools:pools,workingPools:wPools});
   return statusLines;
  }
@@ -661,18 +680,19 @@ function buildSlotEditor(container, onSaved){
  async function applySlotKeys(sl, logTarget){
   if(!DB)return toast("Database not connected.");
   var rawVal=inputs[sl.id].value.trim();
-  if(!rawVal)return toast("Paste a "+sl.label+" key first.");
+  if(!rawVal)return toast("Paste one or more "+sl.label+" keys first.");
 
   var targetOut=logTarget||out;
   targetOut.classList.remove("hide");
-  targetOut.textContent="Checking "+sl.label+" key...";
+  targetOut.textContent="Checking "+sl.label+" keys...";
 
   try{
-   var newKeys=rawVal.split(/[\s,]+/).map(function(x){return x.trim()}).filter(Boolean);
+   var newKeys=parseKeyList(rawVal);
+   if(!newKeys.length)return toast("Enter valid key(s).");
    var lines=await testAndSaveKeysForSlot(sl,newKeys);
    inputs[sl.id].value="";
    renderStatusLinesWithLink(targetOut,lines);
-   toast(sl.label+" key checked.");
+   toast(newKeys.length+" "+sl.label+" key(s) saved & checked.");
    if(onSaved)onSaved();
   }catch(e){
    renderPutApiKeyNotice(targetOut);
@@ -704,9 +724,9 @@ function buildSlotEditor(container, onSaved){
 
   var row=el("div","slotRow");
   var inp=el("input");
-  inp.type="password";
+  inp.type="text";
   inp.autocomplete="off";
-  inp.placeholder="Paste "+sl.label+" API key (hidden for privacy)...";
+  inp.placeholder="Paste one or more "+sl.label+" API keys (comma or space separated)...";
   inputs[sl.id]=inp;
   row.appendChild(inp);
 
@@ -739,13 +759,14 @@ function buildSlotEditor(container, onSaved){
     var sl=AI_SLOTS[j];
     var rawVal=inputs[sl.id].value.trim();
     if(!rawVal)continue;
-    var newKeys=rawVal.split(/[\s,]+/).map(function(x){return x.trim()}).filter(Boolean);
+    var newKeys=parseKeyList(rawVal);
+    if(!newKeys.length)continue;
     var lines=await testAndSaveKeysForSlot(sl,newKeys);
     allLines=allLines.concat(lines);
     inputs[sl.id].value="";
    }
    renderStatusLinesWithLink(out,allLines);
-   toast("Key check complete.");
+   toast("All entered keys checked.");
   }catch(e){
    renderPutApiKeyNotice(out);
   }finally{
@@ -791,7 +812,7 @@ $("bkey").onclick=function(){
  var o=el("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center";
  var c=el("div","card");c.style.cssText="width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0";
  c.appendChild(el("h3",0,"Shared AI Key Pool (Free Providers)"));
- c.appendChild(el("div","mu","Multiple keys per provider work together—fastest key replies first. Existing keys remain hidden for privacy."));
+ c.appendChild(el("div","mu","Multiple keys per provider work together—fastest key replies first."));
  var cl=el("button","go alt sm","Close");
  cl.onclick=function(){o.remove()};
  var topRow=el("div");topRow.style.cssText="display:flex;justify-content:flex-end";topRow.appendChild(cl);
@@ -998,7 +1019,7 @@ function adminUI(){
  var kCard=el("div","card");
  kCard.appendChild(el("div","tag","Shared AI key pool"));
  kCard.appendChild(el("h3",0,"Free AI Providers (Searchable, Apply Button, Fastest Wins)"));
- kCard.appendChild(el("div","mu","Add keys to any provider and tap Apply; fastest active key replies first. Existing keys stay hidden."));
+ kCard.appendChild(el("div","mu","Add one or more keys to any provider and tap Apply; fastest active key replies first."));
  buildSlotEditor(kCard);
  a.appendChild(kCard);
 
@@ -1094,7 +1115,7 @@ var PT={'S+V':[['S','V'],['Birds|fly','The baby|cried','The sun|rises','The audi
 var PU={'Declarative':[['The college is closed today','She studies English','The sun rises in the east','Our college has a large library'],'.','Statement'],'Interrogative':[['Is the college open today','Where do you live','Have you completed your work','Can you help me'],'?','Question'],'Imperative':[['Please open the window','Close the door','Listen carefully','Let us begin the lesson'],'.','Order or request'],'Optative':[['May you succeed in life','May God bless you','May your future be bright','May you achieve your goals'],'!','Wish or prayer'],'Exclamatory':[['What a beautiful day','How clever she is','What wonderful news','How time flies'],'!','Strong feeling']};
 var TH={'Close friend':[['Thanks a million for helping me!','Thanks a lot, you are a lifesaver!','I owe you one, buddy!'],'c1','Informal'],'Classmate':[['Thanks for sharing your notes with me.','Thanks very much for your help.','I really appreciate your time.'],'c2','Semi-formal'],'Teacher':[['I sincerely appreciate your guidance.','I am grateful for your valuable guidance.','Thank you for explaining the lesson so clearly, Sir.'],'c0','Formal'],'Principal':[['Please accept my sincere gratitude for your support.','I greatly appreciate your time and consideration.','I would like to express my heartfelt gratitude.'],'c3','Very formal']};
 var LT={'To a teacher':['Dear Sir,','Subject: Letter of Thanks for Your Guidance','Yours sincerely,'],'To a parent':['Dear Father,','Subject: Thank You for Your Support','With love and sincere thanks,'],'To a friend':['Dear Ahmed,','Subject: Thanks for Your Help','Best wishes,'],'To the principal':['Respected Principal Sir,','Subject: Letter of Thanks','Yours sincerely,']};
-function visUI(){var V=$('vis');
+function visUI(){var V=$('vis');V.textContent='';
  var G=[{h:'Sentence structure',s:'Blue = independent clause, yellow = dependent clause, grey = joiner. A new sentence every tap.',o:{
  'Simple':function(){return[[rp(VB.simple)+'.','i','1 independent clause']]},
  'Compound':function(){var p=rp(VB.comp);return[[cap(p[0]),'i','Independent 1'],[', '+p[2],'k','FANBOYS'],[p[1]+'.','i','Independent 2']]},
@@ -1103,16 +1124,29 @@ function visUI(){var V=$('vis');
  {h:'Sentence purpose',s:'See how each type is built and punctuated.',o:{}},
  {h:'Seven sentence patterns',s:'S subject, V verb, O object, C complement, A adverbial.',o:{}},
  {h:'Choose the right thanks',s:'Same feeling, different level of formality.',o:{}},
- {h:'Formal letter layout',s:'Each block appears in the order you must write it.',b:1,o:{}}];
+ {h:'Formal letter & application example',s:'Each block appears in the order you must write it, plus AI application/letter examples.',b:1,o:{}}];
  Object.keys(PU).forEach(function(k){var p=PU[k];G[1].o[k]=function(){return[[rp(p[0]),'i',p[2]],[p[1],'k','End mark']]}});
  Object.keys(PT).forEach(function(k){var p=PT[k];G[2].o[k]=function(){return rp(p[1]).split('|').map(function(w,i){return[w,'c'+i,p[0][i]]})}});
  Object.keys(TH).forEach(function(k){var p=TH[k];G[3].o[k]=function(){return[[rp(p[0]),p[1],p[2]]]}});
  Object.keys(LT).forEach(function(k){var p=LT[k];G[4].o[k]=function(){var r=rp(['your guidance and encouragement','your constant support','the time you gave me','your valuable advice']);return[['Sender address','c0','1'],['Date','c1','2'],['Recipient name and address','c2','3'],[p[1],'c3','4'],[p[0],'c4','5'],['I am writing to express my sincere gratitude for '+r+'.','c0','6'],['Body: explain how it helped you','c1','7'],['Thank you once again.','c2','8'],[p[2],'c3','9'],['Signature and full name','c4','10']]}});
- G.forEach(function(g){var c=el('div','card'),cur=null,st=el('div','stage'),row=el('div');c.appendChild(el('div','tag','Animated lesson | new example every tap'));c.appendChild(el('h3',0,g.h));c.appendChild(el('div','mu',g.s));
+ G.forEach(function(g,gIdx){var c=el('div','card'),cur=null,st=el('div','stage'),row=el('div');c.appendChild(el('div','tag','Animated lesson | new example every tap'));c.appendChild(el('h3',0,g.h));c.appendChild(el('div','mu',g.s));
   function go(k){cur=k;play(st,g.o[k](),g.b)}
   Object.keys(g.o).forEach(function(k,i){var b=el('button','go alt sm',k);b.style.margin='6px 6px 0 0';b.onclick=function(){go(k)};row.appendChild(b);if(!i)go(k)});
   var nb=el('button','go sm','🔄 New example');nb.style.marginTop='6px';nb.onclick=function(){go(cur)};row.appendChild(nb);
-  c.appendChild(row);c.appendChild(st);V.appendChild(c)})}
+  var aiBtn=el('button','go alt sm',gIdx===4?'✨ AI Application Example':'✨ AI New Sentence');
+  aiBtn.style.marginTop='6px';
+  var aiOut=el('div','out hide');
+  aiBtn.onclick=function(){
+   var promptTxt="";
+   if(gIdx===4){
+    promptTxt="Write a complete, realistic formal application / letter example for: "+cur+" (for a first-semester BS student in Pakistan, e.g., leave request or thank-you application to Principal/Teacher). Include proper salutation, subject line, clear body, closing, and signature.";
+   }else{
+    promptTxt="Generate ONE fresh English sentence for the visual grammar topic '"+g.h+"' with sub-type '"+cur+"'. Also clearly label its parts (for example: independent clause, dependent clause, S, V, O, C, A, or punctuation/tone) in plain text. Variation "+Math.floor(Math.random()*100000)+".";
+   }
+   run(promptTxt,aiOut,aiBtn,2);
+  };
+  row.appendChild(aiBtn);
+  c.appendChild(row);c.appendChild(st);c.appendChild(aiOut);V.appendChild(c)})}
 
 // ---- boot
 (async function(){
